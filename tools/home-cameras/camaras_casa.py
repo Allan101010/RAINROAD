@@ -211,6 +211,7 @@ def send(topic: str, message: dict, server: str = "https://ntfy.sh") -> None:
 
 
 LAST_NTFY: dict[str, float] = {}
+NTFY_BLOCKED_UNTIL = [0.0]  # cuando ntfy dice 429, no se vuelve a intentar hasta esa hora
 
 
 def run_round(config: dict) -> int:
@@ -228,10 +229,23 @@ def run_round(config: dict) -> int:
             except Exception as exc:
                 live = f", en vivo falló ({type(exc).__name__})"
             # ntfy guarda el historial del bot; su plan gratis aguanta ~250 mensajes al día: uno cada 8 min.
-            if time.time() - LAST_NTFY.get(name, 0) >= MIN_INTERVAL_SECONDS - 30:
-                send(config["ntfy_topic"], message)
-                LAST_NTFY[name] = time.time()
+            ntfy_note = ""
+            if time.time() - LAST_NTFY.get(name, 0) >= MIN_INTERVAL_SECONDS - 30 and time.time() >= NTFY_BLOCKED_UNTIL[0]:
+                try:
+                    send(config["ntfy_topic"], message)
+                    LAST_NTFY[name] = time.time()
+                except urllib.error.HTTPError as exc:
+                    # ntfy bloquea por un rato (429): se espera lo que pida y la lectura se anota igual.
+                    try:
+                        wait = int(exc.headers.get("Retry-After") or 0) if exc.headers else 0
+                    except ValueError:
+                        wait = 0
+                    NTFY_BLOCKED_UNTIL[0] = time.time() + min(max(wait, 600), 6 * 3600)
+                    ntfy_note = f", ntfy {exc.code} (pausado)"
+                except Exception as exc:
+                    ntfy_note = f", ntfy falló ({type(exc).__name__})"
             sent += 1
+            live += ntfy_note
             print(f"{datetime.now():%H:%M:%S} {name}: enviado (luma {features['luma']}, color {features['saturation']}, movimiento {features.get('motion', '-')}, gotas {features.get('splash_road', '-')}/{features.get('splash_ref', '-')}{live})", flush=True)
         except subprocess.TimeoutExpired:
             print(f"{datetime.now():%H:%M:%S} {name}: la cámara no respondió a tiempo", flush=True)
