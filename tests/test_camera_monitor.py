@@ -583,3 +583,35 @@ def test_home_splash_two_moderate_readings_in_a_row_are_rain():
 
     hist = [row(0, 2.9)]
     assert ct.estimate_home_rain(row(2, 3.1), hist)["estimate"] == "rain"
+
+
+def test_home_splash_ignored_while_lights_flicker():
+    """Lecturas reales del 28-nov con las luces de Navidad encendidas: nada de eso es lluvia."""
+    import camera_training as ct
+
+    def row(clock, road, ref, motion):
+        h, m, s = clock
+        return {"t": f"2026-11-28T{h:02d}:{m:02d}:{s:02d}Z", "hour": 17, "q": "usable", "cam": "c",
+                "f": {"saturation": 70, "luma": 100, "ground_luma": 100, "splash_road": road,
+                      "splash_ref": ref, "motion": motion}}
+
+    readings = [((23, 36, 28), 0.44, 0.51, 0.98), ((23, 36, 56), 0.51, 76.58, 9.15), ((23, 38, 31), 20.9, 27.1, 6.56),
+                ((23, 43, 7), 14.46, 69.5, 9.32), ((23, 45, 11), 15.09, 89.15, 36.68), ((23, 46, 44), 0.0, 0.1, 1.18),
+                ((23, 48, 47), 37.37, 1.77, 3.74), ((23, 49, 17), 4.86, 87.9, 16.43), ((23, 51, 21), 64.65, 73.87, 20.17),
+                ((23, 54, 57), 1.01, 1.51, 3.09), ((23, 55, 27), 0.0, 0.58, 0.82)]
+    hist = []
+    for clock, road, ref, motion in readings:
+        estimate = ct.estimate_home_rain(row(clock, road, ref, motion), hist)
+        hist.append(row(clock, road, ref, motion))
+        assert estimate["estimate"] not in ("rain", "possible_rain"), (clock, estimate)
+
+
+def test_home_splash_real_rain_still_detected_with_low_motion():
+    import camera_training as ct
+
+    def row(m, road):
+        return {"t": f"2026-11-22T20:{m:02d}:00Z", "hour": 14, "q": "usable", "cam": "c",
+                "f": {"saturation": 40, "luma": 140, "ground_luma": 110, "splash_road": road, "splash_ref": 0.01, "motion": 0.7}}
+
+    hist = [row(47, 8.59)]
+    assert ct.estimate_home_rain(row(49, 8.52), hist)["estimate"] == "rain"

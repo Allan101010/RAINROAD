@@ -346,6 +346,17 @@ def _splash_level(features: dict) -> str | None:
     return None
 
 
+HOME_FLICKER_REF = 5.0       # techo con tanto cambio: la imagen entera parpadea (luces de Navidad, cambio de exposición)
+HOME_FLICKER_MOTION = 4.0    # con lluvia real el movimiento general no pasó de ~3
+HOME_FLICKER_MINUTES = 20
+
+
+def _flickers(features: dict) -> bool:
+    """La imagen entera cambia (no solo la calle): las gotas no se pueden medir."""
+    ref, motion = features.get("splash_ref"), features.get("motion")
+    return (ref is not None and float(ref) >= HOME_FLICKER_REF) or (motion is not None and float(motion) >= HOME_FLICKER_MOTION)
+
+
 def _row_time(row: dict):
     try:
         return datetime.fromisoformat(str(row["t"]).replace("Z", "+00:00"))
@@ -361,10 +372,13 @@ def _estimate_splash(latest: dict, history: list[dict]) -> dict | None:
     features = latest.get("f", {})
     if features.get("splash_road") is None:
         return None
-    level = _splash_level(features)
     road = round(float(features["splash_road"]), 2)
     recent = _recent_rows(latest, history, HOME_SPLASH_EPISODE_MINUTES)
-    levels = [(_row_time(r), _splash_level(r.get("f", {}))) for r in recent]
+    # Con la imagen parpadeando (y 20 min después) no se opina, y esas lecturas no cuentan para ningún episodio.
+    if _flickers(features) or any(_flickers(r.get("f", {})) for r in _recent_rows(latest, history, HOME_FLICKER_MINUTES)):
+        return {"estimate": "unknown", "reason": "light_flicker", "basis": "splash", "splash": road}
+    level = _splash_level(features)
+    levels = [(_row_time(r), _splash_level(r.get("f", {}))) for r in recent if not _flickers(r.get("f", {}))]
     # Un episodio lo arranca lluvia muy fuerte o al menos dos lecturas con señal (ligera, moderada o fuerte)
     # en la última media hora; una sola lectura aislada (un carro, un cambio de luz) no basta.
     signals = [lv for _, lv in levels if lv in ("fuerte", "moderada", "ligera")]
