@@ -552,3 +552,34 @@ def test_home_splash_windy_shadows_are_not_rain():
         e = ct.estimate_home_rain(row(m, r), hist)
         hist.append(row(m, r))
         assert e["estimate"] != "possible_rain" and e["estimate"] != "rain"
+
+
+def test_home_splash_single_spike_does_not_open_an_episode():
+    """Lecturas reales del 28-nov: un solo 2.9 aislado y luego valores débiles normales no son lluvia."""
+    import camera_training as ct
+
+    def row(m, road, ref):
+        return {"t": f"2026-11-28T23:{m:02d}:00Z", "hour": 17, "q": "usable", "cam": "c",
+                "f": {"saturation": 41, "luma": 122, "ground_luma": 105, "splash_road": road, "splash_ref": ref}}
+
+    readings = [(0, 0.57, 0.07), (2, 0.0, 0.03), (9, 2.9, 0.01), (11, 0.0, 0.0), (12, 0.19, 0.01),
+                (14, 0.0, 0.24), (17, 0.06, 3.58), (18, 0.13, 0.0), (20, 0.19, 0.81), (22, 0.44, 0.08)]
+    hist = []
+    for index, (m, road, ref) in enumerate(readings):
+        estimate = ct.estimate_home_rain(row(m, road, ref), hist)
+        hist.append(row(m, road, ref))
+        if m == 9:
+            assert estimate["estimate"] == "possible_rain" and estimate["intensity"] == "ligera"
+        elif m > 9:
+            assert estimate["estimate"] not in ("rain", "possible_rain"), (m, estimate)
+
+
+def test_home_splash_two_moderate_readings_in_a_row_are_rain():
+    import camera_training as ct
+
+    def row(m, road):
+        return {"t": f"2026-11-28T23:{m:02d}:00Z", "hour": 17, "q": "usable", "cam": "c",
+                "f": {"saturation": 41, "luma": 122, "ground_luma": 105, "splash_road": road, "splash_ref": 0.05}}
+
+    hist = [row(0, 2.9)]
+    assert ct.estimate_home_rain(row(2, 3.1), hist)["estimate"] == "rain"

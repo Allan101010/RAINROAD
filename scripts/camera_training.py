@@ -365,9 +365,10 @@ def _estimate_splash(latest: dict, history: list[dict]) -> dict | None:
     road = round(float(features["splash_road"]), 2)
     recent = _recent_rows(latest, history, HOME_SPLASH_EPISODE_MINUTES)
     levels = [(_row_time(r), _splash_level(r.get("f", {}))) for r in recent]
-    # Un episodio lo arranca lluvia clara (moderada/fuerte) o dos lecturas ligeras; una sola no basta.
-    episode = (any(lv in ("fuerte", "moderada") for _, lv in levels)
-               or sum(1 for _, lv in levels if lv == "ligera") >= 2)
+    # Un episodio lo arranca lluvia muy fuerte o al menos dos lecturas con señal (ligera, moderada o fuerte)
+    # en la última media hora; una sola lectura aislada (un carro, un cambio de luz) no basta.
+    signals = [lv for _, lv in levels if lv in ("fuerte", "moderada", "ligera")]
+    episode = "fuerte" in signals or len(signals) >= 2
     previous = {lv for t, lv in levels if t and _row_time(latest) and (_row_time(latest) - t) <= timedelta(minutes=HOME_SPLASH_REPEAT_MINUTES)}
     base = {"basis": "splash", "splash": road}
     if level in ("fuerte", "moderada"):
