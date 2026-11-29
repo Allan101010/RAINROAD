@@ -315,12 +315,12 @@
       "id": "imn-laguna-fraijanes",
       "station_name": "Estación IMN · Laguna Fraijanes",
       "zone": "Valle Central",
-      "lat": 10.134,
-      "lon": -84.195,
+      "lat": 10.12504,
+      "lon": -84.19079,
       "page_url": "https://www.imn.ac.cr/especial/estacionFraijanes.html",
       "snapshot_url": "https://www.imn.ac.cr/especial/redfraijanes.png",
       "table_url": "https://www.imn.ac.cr/especial/tablas/fraijanes.html",
-      "coordinate_note": "Ubicación aproximada por localidad (Fraijanes, Alajuela); no es la posición exacta del sensor.",
+      "coordinate_note": "Posición corregida por el dueño de la app (coordenadas de la estación).",
       "source_type": "imn_station"
     },
     {
