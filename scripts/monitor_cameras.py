@@ -796,6 +796,14 @@ def parse_imn_local_datetime(value: str | None) -> datetime | None:
     return None
 
 
+def _imn_cell_text(cell) -> str:
+    """Texto de una celda. Algunas tablas del IMN cierran <td> con </th>: html.parser anida las celdas
+    y cada una repite el resto de la fila; en ese caso solo cuenta el texto propio de la celda."""
+    if cell.find(["td", "th"]):
+        return " ".join("".join(cell.find_all(string=True, recursive=False)).split())
+    return cell.get_text(" ", strip=True)
+
+
 def extract_imn_table_values(html: str) -> dict:
     """Read the IMN's accessible HTML observation tables instead of OCRing its PNG."""
     soup = BeautifulSoup(html, "html.parser")
@@ -804,7 +812,7 @@ def extract_imn_table_values(html: str) -> dict:
     for table in soup.find_all("table"):
         rows = table.find_all("tr")
         for index, row in enumerate(rows):
-            cells = [cell.get_text(" ", strip=True) for cell in row.find_all(["th", "td"])]
+            cells = [_imn_cell_text(cell) for cell in row.find_all(["th", "td"])]
             if not cells or normalize_imn_header(cells[0]) != "fecha":
                 continue
 
@@ -812,9 +820,9 @@ def extract_imn_table_values(html: str) -> dict:
             data_row = None
             for candidate in rows[index + 1:]:
                 values = [
-                    cell.get_text(" ", strip=True)
+                    _imn_cell_text(cell)
                     for cell in candidate.find_all(["th", "td"])
-                    if cell.get_text(" ", strip=True)
+                    if _imn_cell_text(cell)
                 ]
                 if values and len(headers) > 1:
                     # Algunas tablas del IMN envuelven la fila en una sola celda;

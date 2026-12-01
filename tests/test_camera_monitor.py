@@ -67,6 +67,24 @@ class ImnTimeStampHeaderTests(unittest.TestCase):
         self.assertEqual(values["rain_last_hour_mm"], 2.2)
         self.assertEqual(values["rain_since_7am_mm"], 37.4)
 
+    def test_cells_closed_with_th_do_not_shift_columns(self):
+        """Alfredo Volio 1-dic: <td>..</th> anida las celdas; el viento salía igual al punto de rocío."""
+        def tbl(headers, row):
+            head = "".join(f"<th nowrap>{h}</th>\r\n" for h in headers)
+            body = "".join(f"<td nowrap>{c}</th>\r\n" for c in row)
+            return f"<table><tr>{head}</tr>\r\n<tr>{body}</tr></table>"
+        html = (tbl(["Time Stamp", "ESTACION", "Temp", "Lluvia"], ["01/12/2026 08:00 a. m.", "17,4", "2,2"])
+                + tbl(["Time Stamp", "Vmax", "SUM_lluv", "LLUV_ayer"], ["01/12/2026 08:44:39 a. m.", "2,2", "37,4", "18,4"])
+                + tbl(["Time Stamp", "Temp", "Td", "HR", "VCORR_m_s_Max", "Velocidad", "VCORR_m_s_WVc(2)", "Direccion"],
+                      ["01/12/2026", "17,6", "16,5", "93,2"]))
+        values = cams.extract_imn_table_values(html)
+        self.assertEqual(values["rain_last_hour_mm"], 2.2)
+        self.assertEqual(values["temperature_c"], 17.6)
+        self.assertEqual(values["dew_point_c"], 16.5)
+        self.assertEqual(values["humidity_percent"], 93.2)
+        self.assertIsNone(values["wind_speed_kmh"])
+        self.assertIsNone(values["wind_direction_deg"])
+
     def test_rain_last_hour_comes_from_the_accumulated_total(self):
         now = datetime(2026, 11, 28, 2, 30, tzinfo=timezone.utc)
         station = {"id": "imn-x", "availability_status": "online", "rain_since_7am_mm": 44.6,
