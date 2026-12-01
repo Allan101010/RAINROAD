@@ -615,3 +615,15 @@ def test_home_splash_real_rain_still_detected_with_low_motion():
 
     hist = [row(47, 8.59)]
     assert ct.estimate_home_rain(row(49, 8.52), hist)["estimate"] == "rain"
+
+
+def test_home_splash_rain_in_full_daylight_is_not_blocked_by_flicker_gate():
+    """1-dic: llovía de día y el filtro de luces de Navidad dejaba la cámara en 'desconocido'."""
+    import camera_training as ct
+
+    def row(m, road, ref, motion):
+        return {"t": f"2026-12-01T14:{m:02d}:00Z", "hour": 8, "q": "usable", "cam": "c",
+                "f": {"saturation": 40, "luma": 130, "ground_luma": 100, "splash_road": road, "splash_ref": ref, "motion": motion}}
+
+    hist = [row(0, 9.0, 0.2, 5.0)]
+    assert ct.estimate_home_rain(row(2, 9.5, 0.2, 4.5), hist)["estimate"] == "rain"

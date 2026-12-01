@@ -349,12 +349,20 @@ def _splash_level(features: dict) -> str | None:
 HOME_FLICKER_REF = 5.0       # techo con tanto cambio: la imagen entera parpadea (luces de Navidad, cambio de exposición)
 HOME_FLICKER_MOTION = 4.0    # con lluvia real el movimiento general no pasó de ~3
 HOME_FLICKER_MINUTES = 20
+HOME_FULL_DAY_HOURS = range(6, 17)
 
 
 def _flickers(features: dict) -> bool:
     """La imagen entera cambia (no solo la calle): las gotas no se pueden medir."""
     ref, motion = features.get("splash_ref"), features.get("motion")
     return (ref is not None and float(ref) >= HOME_FLICKER_REF) or (motion is not None and float(motion) >= HOME_FLICKER_MOTION)
+
+
+def _row_flickers(row: dict) -> bool:
+    """Con pleno sol (6:00-16:59) el parpadeo no cuenta: las luces de Navidad no se ven con luz natural.
+    Al atardecer y de noche sí, porque ahí es cuando se encienden."""
+    full_day = home_mode(row) == "day" and row.get("hour") in HOME_FULL_DAY_HOURS
+    return not full_day and _flickers(row.get("f", {}))
 
 
 def _row_time(row: dict):
@@ -375,10 +383,10 @@ def _estimate_splash(latest: dict, history: list[dict]) -> dict | None:
     road = round(float(features["splash_road"]), 2)
     recent = _recent_rows(latest, history, HOME_SPLASH_EPISODE_MINUTES)
     # Con la imagen parpadeando (y 20 min después) no se opina, y esas lecturas no cuentan para ningún episodio.
-    if _flickers(features) or any(_flickers(r.get("f", {})) for r in _recent_rows(latest, history, HOME_FLICKER_MINUTES)):
+    if _row_flickers(latest) or any(_row_flickers(r) for r in _recent_rows(latest, history, HOME_FLICKER_MINUTES)):
         return {"estimate": "unknown", "reason": "light_flicker", "basis": "splash", "splash": road}
     level = _splash_level(features)
-    levels = [(_row_time(r), _splash_level(r.get("f", {}))) for r in recent if not _flickers(r.get("f", {}))]
+    levels = [(_row_time(r), _splash_level(r.get("f", {}))) for r in recent if not _row_flickers(r)]
     # Un episodio lo arranca lluvia muy fuerte o al menos dos lecturas con señal (ligera, moderada o fuerte)
     # en la última media hora; una sola lectura aislada (un carro, un cambio de luz) no basta.
     signals = [lv for _, lv in levels if lv in ("fuerte", "moderada", "ligera")]
