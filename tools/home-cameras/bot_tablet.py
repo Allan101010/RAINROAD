@@ -23,7 +23,7 @@ import aviones_casa
 
 REPO = Path(__file__).resolve().parents[2]
 WORK = Path.home() / "raintrack_bot"
-CAMERAS_EVERY_S = 300
+CAMERAS_EVERY_S = 600
 CAMERAS_TIMEOUT_S = 900
 QUAKES_RUN_S = 1800
 
