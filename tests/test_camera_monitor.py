@@ -55,6 +55,18 @@ class ImnTimeStampHeaderTests(unittest.TestCase):
         self.assertEqual(values["temperature_c"], 17.0)
         self.assertIsNone(values["rain_last_hour_mm"])
 
+    def test_time_stamp_hourly_row_with_temp_and_rain_only(self):
+        """Alfredo Volio 1-dic: fila 'fecha, 17,4, 2,2' = temperatura y lluvia de la última hora."""
+        html = (
+            "<table><tr><th>Time Stamp</th><th>ESTACION</th><th>Temp</th><th>RH_Avg</th><th>Lluvia</th><th>FREC_VIEN</th></tr>"
+            "<tr><td>01/12/2026 08:00 a. m.</td><td>17,4</td><td>2,2</td></tr></table>"
+            "<table><tr><th>Time Stamp</th><th>Vmax</th><th>SUM_lluv</th><th>LLUV_ayer</th></tr>"
+            "<tr><td>01/12/2026 08:24:39 a. m.</td><td>2,2</td><td>37,4</td><td>18,4</td></tr></table>"
+        )
+        values = cams.extract_imn_table_values(html)
+        self.assertEqual(values["rain_last_hour_mm"], 2.2)
+        self.assertEqual(values["rain_since_7am_mm"], 37.4)
+
     def test_rain_last_hour_comes_from_the_accumulated_total(self):
         now = datetime(2026, 11, 28, 2, 30, tzinfo=timezone.utc)
         station = {"id": "imn-x", "availability_status": "online", "rain_since_7am_mm": 44.6,

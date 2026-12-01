@@ -837,6 +837,10 @@ def extract_imn_table_values(html: str) -> dict:
                 # del final vienen vacías): se aceptan, y zip() alinea las que sí tienen dato.
                 if values and values[0] and len(values) >= min(len(headers), 3):
                     data_row = dict(zip(headers, values))
+                    # Tabla nueva "Time Stamp" con filas de fecha + 2 números (celdas vacías en medio):
+                    # zip() corre las columnas (la lluvia caía en "temp"). Son temperatura y lluvia.
+                    if len(values) == 3 and "lluvia" in headers and "lluvia" not in data_row and "temp" in headers:
+                        data_row = {"fecha": values[0], "temp": values[1], "lluvia": values[2]}
                     break
             if data_row:
                 parsed_tables.append(data_row)
