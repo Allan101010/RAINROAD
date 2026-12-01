@@ -1432,3 +1432,4 @@ body.map-focus .sunbar { display: none !important; }
 .aircraft-row span { color: #91a4bb; }
 .aircraft-row strong { text-align: right; font-weight: 700; }
 .aircraft-note { margin: 9px 0 0; color: #91a4bb; font-size: 10px; }
+.camera-marker.station-marker.nodata { background: #475569; color: #e2e8f0; font-size: 14px; font-weight: 800; opacity: .75; border: 1px solid #94a3b8; }

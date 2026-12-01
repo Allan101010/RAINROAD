@@ -1359,8 +1359,10 @@ function addCameraMarkers() {
     if (tempMode && !$("stationsToggle").checked && !tempUsable) return;
     const element = document.createElement("button");
     element.type = "button";
-    element.className = "camera-marker station-marker " + (rainObserved ? "rain" : availability);
-    element.textContent = rainObserved ? "🌧️" : "🌡️";
+    // Sin lectura reciente (viejo, caído o desconocido): una X gris; al volver a tener datos se pinta normal.
+    const noData = !["online", "delayed"].includes(availability);
+    element.className = "camera-marker station-marker " + (noData ? "nodata" : rainObserved ? "rain" : availability);
+    element.textContent = noData ? "✖" : rainObserved ? "🌧️" : "🌡️";
     if (tempMode && tempUsable) {
       element.className = "camera-marker station-marker temp" + (rainObserved ? " rainy" : "");
       element.textContent = Math.round(tempValue) + "°";
