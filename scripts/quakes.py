@@ -31,7 +31,7 @@ OVSICORI_URL = "https://www.ovsicori.una.ac.cr/sistemas/mapa_sismicidad/mapa_sis
 CR_TZ = timezone(timedelta(hours=-6))  # el OVSICORI publica la hora local de Costa Rica
 BBOX = {"lat_min": 4.5, "lat_max": 13.5, "lon_min": -89.0, "lon_max": -80.5}
 CR_BOX = {"lat_min": 8.0, "lat_max": 11.3, "lon_min": -86.0, "lon_max": -82.5}
-MIN_MAG = 3.5
+MIN_MAG = 3.0
 PARSE_MIN_MAG = 3.0  # se leen desde aquí para emparejar fuentes (una da 3.4 y otra 3.5); se publica desde MIN_MAG
 KEEP_HOURS = 8
 ALERT_CR_MIN = 4.0     # aviso al celular: Costa Rica desde esta magnitud

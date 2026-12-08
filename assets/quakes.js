@@ -1,6 +1,6 @@
 /* Temblores y terremotos (OVSICORI + USGS + EMSC).
    Un workflow de GitHub lee las dos fuentes cada ~30 s y publica quakes.json en la rama quakes-data.
-   Aquí se dibujan en el mapa (desde M3.5), se listan en su sección y, desde M5, salen en el aviso de arriba.
+   Aquí se dibujan en el mapa (desde M3.0), se listan en su sección y, desde M5, salen en el aviso de arriba.
    IMPORTANTE: informa DESPUÉS del sismo. No es una alerta temprana. */
 (function () {
   "use strict";
@@ -147,11 +147,11 @@
     }
     const readAge = payload.generated_at ? Math.round((Date.now() - Date.parse(payload.generated_at)) / 60000) : null;
     if (info) {
-      info.textContent = all.length + " en las últimas 8 h (M" + (payload.min_mag || 3.5) + " o más)" +
+      info.textContent = all.length + " en las últimas 8 h (M" + (payload.min_mag || 3.0) + " o más)" +
         (readAge != null ? " · lectura hace " + readAge + " min" : "") + (stale() ? " · datos atrasados" : "");
     }
     if (!all.length) {
-      box.innerHTML = "<p class=\"tiny\">Sin temblores de M" + (payload.min_mag || 3.5) + " o más en las últimas 8 horas, según OVSICORI, USGS y EMSC.</p>";
+      box.innerHTML = "<p class=\"tiny\">Sin temblores de M" + (payload.min_mag || 3.0) + " o más en las últimas 8 horas, según OVSICORI, USGS y EMSC.</p>";
       return;
     }
     const shown = showAll ? all : all.slice(0, LIST_SHORT);

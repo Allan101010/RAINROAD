@@ -70,7 +70,7 @@ class CoherenceTests(unittest.TestCase):
         store = quakes.prune(store, NOW)
         self.assertEqual(len(store), 1)
         self.assertEqual(store[0]["mag"], 3.4)          # manda el OVSICORI
-        self.assertEqual(quakes.build_payload(store, {})["quakes"], [])  # bajo 3.5: no se publica
+        self.assertEqual(len(quakes.build_payload(store, {})["quakes"]), 1)  # desde M3.0 se publica
 
     def test_places_in_spanish_and_accents(self):
         self.assertEqual(quakes.spanish_place("12 km NNE of Jacó, Costa Rica"), "12 km al Nor-noreste de Jacó, Costa Rica")

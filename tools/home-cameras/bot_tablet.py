@@ -26,6 +26,7 @@ WORK = Path.home() / "raintrack_bot"
 CAMERAS_EVERY_S = 600
 CAMERAS_TIMEOUT_S = 900
 QUAKES_RUN_S = 1800
+LIGHTNING_RUN_S = 1800
 
 
 def _log(text: str) -> None:
@@ -114,6 +115,52 @@ def quakes_loop(worker: str) -> None:
         time.sleep(5)
 
 
+def lightning_loop(worker: str) -> None:
+    """Rayos de Costa Rica (GLM de GOES-19): antes los publicaba un workflow de GitHub; ahora la tablet."""
+    out = WORK / "lightning.json"
+    last_error = ""
+    while True:
+        proc = None
+        try:
+            try:
+                import numpy  # noqa: F401
+                import netCDF4  # noqa: F401
+            except ImportError as exc:
+                _log(f"rayos: falta {exc.name} (los rayos no se publican hasta instalarlo)")
+                time.sleep(3600)
+                continue
+            logfile = WORK / "lightning.log"
+            with open(logfile, "w", encoding="utf-8") as handle:
+                proc = subprocess.Popen([sys.executable, str(REPO / "scripts" / "glm_lightning.py"), "--duration", str(LIGHTNING_RUN_S),
+                                         "--interval", "30", "--no-publish", "--out", str(out)],
+                                        cwd=WORK, stdout=subprocess.DEVNULL, stderr=handle)
+            seen = 0.0
+            while proc.poll() is None:
+                time.sleep(10)
+                if out.exists() and out.stat().st_mtime > seen:
+                    seen = out.stat().st_mtime
+                    _upload(worker, "rayos", out)
+            if out.exists() and out.stat().st_mtime > seen:
+                _upload(worker, "rayos", out)
+            err = logfile.read_text(encoding="utf-8", errors="replace")[-2000:] if logfile.exists() else ""
+            if "No module named" in err:
+                text = "faltan paquetes (pip install numpy netCDF4): " + err.strip().splitlines()[-1][:120]
+                if text != last_error:
+                    _log("rayos: " + text)
+                    last_error = text
+                time.sleep(3600)
+            else:
+                last_error = ""
+        except Exception as exc:
+            text = f"{type(exc).__name__}: {exc}"
+            if text != last_error:
+                _log("rayos: " + text)
+                last_error = text
+            if proc and proc.poll() is None:
+                proc.kill()
+        time.sleep(5)
+
+
 def start(config: dict) -> None:
     if config.get("bot_en_tablet") is False:
         return
@@ -121,4 +168,5 @@ def start(config: dict) -> None:
     _seed()
     threading.Thread(target=cameras_loop, args=(worker, config), name="bot-camaras", daemon=True).start()
     threading.Thread(target=quakes_loop, args=(worker,), name="bot-temblores", daemon=True).start()
-    _log("listo (cámaras cada 10 min, temblores cada ~30 s)")
+    threading.Thread(target=lightning_loop, args=(worker,), name="bot-rayos", daemon=True).start()
+    _log("listo (cámaras cada 10 min, temblores y rayos cada ~30 s)")
