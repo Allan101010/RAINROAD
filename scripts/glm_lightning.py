@@ -48,8 +48,23 @@ def parse_since(units: str) -> datetime | None:
     return datetime.fromisoformat(f"{match.group(1)}T{match.group(2)}").replace(tzinfo=timezone.utc)
 
 
-def parse_glm_file(data: bytes) -> list[list[float]]:
-    """Devuelve [[epoch_s, lat, lon], ...] de los destellos de Costa Rica en un archivo GLM."""
+def _select_costa_rica(lat, lon, offset, base: datetime, quality=None) -> list[list[float]]:
+    import numpy as np
+
+    quality_ok = np.ones(lat.shape, dtype=bool) if quality is None else (quality == 0)
+    inside = (
+        (lat >= BBOX["lat_min"]) & (lat <= BBOX["lat_max"])
+        & (lon >= BBOX["lon_min"]) & (lon <= BBOX["lon_max"])
+        & quality_ok & np.isfinite(offset)
+    )
+    epoch = base.timestamp()
+    return [
+        [round(epoch + float(offset[i]), 1), round(float(lat[i]), 3), round(float(lon[i]), 3)]
+        for i in np.nonzero(inside)[0]
+    ]
+
+
+def _parse_with_netcdf4(data: bytes) -> list[list[float]]:
     import numpy as np
     from netCDF4 import Dataset
 
@@ -65,22 +80,64 @@ def parse_glm_file(data: bytes) -> list[list[float]]:
         if base is None:
             product_time = float(np.ma.filled(dataset.variables["product_time"][:], np.nan))
             base = datetime(2000, 1, 1, 12, tzinfo=timezone.utc) + timedelta(seconds=product_time)
-        quality_ok = np.ones(lat.shape, dtype=bool)
+        quality = None
         if "flash_quality_flag" in dataset.variables:
             quality = np.ma.filled(dataset.variables["flash_quality_flag"][:], 0)
-            quality_ok = quality == 0
-        inside = (
-            (lat >= BBOX["lat_min"]) & (lat <= BBOX["lat_max"])
-            & (lon >= BBOX["lon_min"]) & (lon <= BBOX["lon_max"])
-            & quality_ok & np.isfinite(offset)
-        )
-        epoch = base.timestamp()
-        return [
-            [round(epoch + float(offset[i]), 1), round(float(lat[i]), 3), round(float(lon[i]), 3)]
-            for i in np.nonzero(inside)[0]
-        ]
+        return _select_costa_rica(lat, lon, offset, base, quality)
     finally:
         dataset.close()
+
+
+def _unpack_pyfive(variable):
+    """Valores reales de una variable empaquetada (entero + scale_factor/add_offset), como hace netCDF4."""
+    import numpy as np
+
+    raw = np.asarray(variable[...])
+    attrs = dict(variable.attrs)
+    if str(attrs.get("_Unsigned", "")).lower() == "true" and raw.dtype.kind == "i":
+        raw = raw.view(raw.dtype.str.replace("i", "u"))
+    fill = attrs.get("_FillValue")
+    values = raw.astype(float)
+    if fill is not None:
+        fill_value = np.asarray(fill).astype(raw.dtype) if raw.dtype.kind in "iu" else fill
+        values[raw == fill_value] = np.nan
+    scale = float(np.asarray(attrs.get("scale_factor", 1.0)).reshape(-1)[0])
+    add = float(np.asarray(attrs.get("add_offset", 0.0)).reshape(-1)[0])
+    return values * scale + add
+
+
+def _parse_with_pyfive(data: bytes) -> list[list[float]]:
+    """Mismo resultado sin netCDF4: pyfive es Python puro (en Termux netCDF4 no se deja compilar)."""
+    import io
+
+    import numpy as np
+    import pyfive
+
+    dataset = pyfive.File(io.BytesIO(data))
+    if "flash_lat" not in dataset:
+        return []
+    lat = _unpack_pyfive(dataset["flash_lat"])
+    lon = _unpack_pyfive(dataset["flash_lon"])
+    offset_var = dataset["flash_time_offset_of_first_event"]
+    offset = _unpack_pyfive(offset_var)
+    units = offset_var.attrs.get("units", "")
+    base = parse_since(units.decode() if isinstance(units, bytes) else str(units))
+    if base is None:
+        product_time = float(np.asarray(dataset["product_time"][...]).reshape(-1)[0])
+        base = datetime(2000, 1, 1, 12, tzinfo=timezone.utc) + timedelta(seconds=product_time)
+    quality = None
+    if "flash_quality_flag" in dataset:
+        quality = np.asarray(dataset["flash_quality_flag"][...])
+    return _select_costa_rica(lat, lon, offset, base, quality)
+
+
+def parse_glm_file(data: bytes) -> list[list[float]]:
+    """Devuelve [[epoch_s, lat, lon], ...] de los destellos de Costa Rica en un archivo GLM."""
+    try:
+        import netCDF4  # noqa: F401
+    except ImportError:
+        return _parse_with_pyfive(data)
+    return _parse_with_netcdf4(data)
 
 
 def publish(path: Path) -> None:
