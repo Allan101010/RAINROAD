@@ -129,7 +129,7 @@ def lightning_loop(worker: str) -> None:
                 except ImportError:
                     import pyfive  # noqa: F401  (Python puro: sirve cuando netCDF4 no se deja compilar)
             except ImportError as exc:
-                _log(f"rayos: falta {exc.name} (pip install pyfive; los rayos no se publican hasta instalarlo)")
+                _log(f"rayos: falta {exc.name} (pip install pyfive==1.0.0; los rayos no se publican hasta instalarlo)")
                 time.sleep(3600)
                 continue
             logfile = WORK / "lightning.log"

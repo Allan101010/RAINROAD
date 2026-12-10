@@ -1,4 +1,4 @@
 requests==2.32.3
 netCDF4==1.7.2
 numpy>=1.26,<3
-pyfive>=1.0  # alternativa pura de Python a netCDF4 (Termux)
+pyfive==1.0.0  # alternativa pura de Python a netCDF4 (Termux); las versiones nuevas piden numcodecs, que no compila
