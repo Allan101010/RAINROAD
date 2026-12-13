@@ -43,7 +43,7 @@ export class Session {
     if (!this.def.points && ['race', 'timeattack', 'driftbattle', 'tandem'].includes(this.mode)) this.mode = 'drift';
     const info = MODE_INFO[this.mode] || MODE_INFO.free;
     const hasPath = !!this.def.points;
-    this.laps = hasPath ? (cfg.laps ?? info.laps) : 0;
+    this.laps = hasPath && info.laps ? (cfg.laps ?? info.laps) : 0;
     this.timeLimit = hasPath ? (this.laps ? 0 : info.time) : (['drift', 'driftbattle', 'tandem'].includes(this.mode) ? (cfg.timeLimit ?? 120) : 0);
     this.scene = app.scene;
     this.quality = app.quality;
@@ -74,7 +74,8 @@ export class Session {
     // rivales
     const info = MODE_INFO[this.mode] || {};
     let nAI = cfg.opponents ?? info.ai ?? 0;
-    if (!this.def.points) nAI = 0;
+    if (!this.def.points || !info.ai) nAI = 0; // libre, escuela y contrarreloj: sin rivales
+    if (this.mode === 'tandem') nAI = 1;
     const pool = CARS.filter(c => c.level <= Math.max(3, (app.profile.level || 1) + 2));
     for (let i = 0; i < nAI; i++) {
       const car = this.mode === 'tandem' ? CAR_BY_ID[cfg.car] : pool[(i * 5 + 3) % pool.length];
