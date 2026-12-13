@@ -1,0 +1,9 @@
+{
+  "appId": "com.driftlegends.mobile",
+  "appName": "Drift Legends",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#07090d",
+    "allowMixedContent": false
+  }
+}

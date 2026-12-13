@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Drift Legends: juego 3D de drift y carreras para Android.">
+  <title>Drift Legends</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/main.css">
+  <script type="importmap">{ "imports": { "three": "./js/lib/three.module.min.js" } }</script>
+</head>
+<body data-screen="loading">
+  <canvas id="gl"></canvas>
+  <div id="hud" class="hidden"></div>
+  <div id="touch" class="hidden"></div>
+  <div id="topbar" class="hidden"></div>
+  <div id="screens" class="hidden"></div>
+  <div id="pause" class="hidden"></div>
+  <div id="replay-ui" class="hidden"></div>
+  <div id="layout-editor" class="hidden"></div>
+  <div id="modal" class="hidden"></div>
+  <div id="toast"></div>
+  <div id="rotate"><div><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 0 1 4-5M21 15a9 9 0 0 1-4 5"/></svg><p>Gira el teléfono para jugar en horizontal</p></div></div>
+  <div id="loading"><div class="ld"><b>DRIFT</b><span>LEGENDS</span><i class="ld-bar"><i></i></i><small>Cargando…</small></div></div>
+  <noscript>Drift Legends necesita JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor) navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "drift-legends",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Drift Legends – juego 3D de drift para Android (Three.js + Capacitor)",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

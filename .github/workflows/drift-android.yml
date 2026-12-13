@@ -1,0 +1,56 @@
+name: Drift Legends - pruebas y APK
+
+on:
+  push:
+    paths:
+      - "drift/**"
+      - ".github/workflows/drift-android.yml"
+  pull_request:
+    paths:
+      - "drift/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Pruebas del juego (física, pistas, IA, economía, textos)
+        working-directory: drift
+        run: npm test
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Compilar APK y AAB
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: drift/android/build.sh "$RUNNER_TEMP/drift-android"
+      - name: Subir APK (instalable) y AAB (Google Play, sin firmar)
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-legends-android
+          path: ${{ runner.temp }}/drift-android/out/*
+          retention-days: 30
