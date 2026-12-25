@@ -349,7 +349,8 @@ def _splash_level(features: dict) -> str | None:
 HOME_FLICKER_REF = 5.0       # techo con tanto cambio: la imagen entera parpadea (luces de Navidad, cambio de exposición)
 HOME_FLICKER_MOTION = 4.0    # con lluvia real el movimiento general no pasó de ~3
 HOME_FLICKER_MINUTES = 20
-HOME_FULL_DAY_HOURS = range(6, 17)
+HOME_FULL_DAY_HOURS = range(6, 17)   # con pleno sol las luces de Navidad no se notan
+HOME_SPLASH_MAX = 20.0       # más que esto no son gotas: es la imagen entera moviéndose
 
 
 def _flickers(features: dict) -> bool:
@@ -358,11 +359,19 @@ def _flickers(features: dict) -> bool:
     return (ref is not None and float(ref) >= HOME_FLICKER_REF) or (motion is not None and float(motion) >= HOME_FLICKER_MOTION)
 
 
-def _row_flickers(row: dict) -> bool:
-    """Con pleno sol (6:00-16:59) el parpadeo no cuenta: las luces de Navidad no se ven con luz natural.
-    Al atardecer y de noche sí, porque ahí es cuando se encienden."""
-    full_day = home_mode(row) == "day" and row.get("hour") in HOME_FULL_DAY_HOURS
-    return not full_day and _flickers(row.get("f", {}))
+def _full_day(row: dict) -> bool:
+    return home_mode(row) == "day" and row.get("hour") in HOME_FULL_DAY_HOURS
+
+
+def _row_level(row: dict) -> str | None:
+    """Nivel de salpicaduras de una lectura, o None si la imagen se movió demasiado para ser gotas.
+
+    Con las lluvias reales del 22 y 23-nov el movimiento no pasó de 2.8 ni las salpicaduras de 8.6;
+    con viento, sombras o luces suben a 20-90 (el 1-dic, solo viento: 67)."""
+    features = row.get("f", {})
+    if _flickers(features) or float(features.get("splash_road") or 0) > HOME_SPLASH_MAX:
+        return None
+    return _splash_level(features)
 
 
 def _row_time(row: dict):
@@ -382,11 +391,13 @@ def _estimate_splash(latest: dict, history: list[dict]) -> dict | None:
         return None
     road = round(float(features["splash_road"]), 2)
     recent = _recent_rows(latest, history, HOME_SPLASH_EPISODE_MINUTES)
-    # Con la imagen parpadeando (y 20 min después) no se opina, y esas lecturas no cuentan para ningún episodio.
-    if _row_flickers(latest) or any(_row_flickers(r) for r in _recent_rows(latest, history, HOME_FLICKER_MINUTES)):
+    # Al atardecer y de noche, con la imagen parpadeando (y 20 min después) no se opina. De día se descarta
+    # solo la lectura movida, para que una ráfaga no tape la lluvia ni la invente.
+    if not _full_day(latest) and any(_flickers(r.get("f", {})) for r in
+                                     [latest, *_recent_rows(latest, history, HOME_FLICKER_MINUTES)]):
         return {"estimate": "unknown", "reason": "light_flicker", "basis": "splash", "splash": road}
-    level = _splash_level(features)
-    levels = [(_row_time(r), _splash_level(r.get("f", {}))) for r in recent if not _row_flickers(r)]
+    level = _row_level(latest)
+    levels = [(_row_time(r), _row_level(r)) for r in recent]
     # Un episodio lo arranca lluvia muy fuerte o al menos dos lecturas con señal (ligera, moderada o fuerte)
     # en la última media hora; una sola lectura aislada (un carro, un cambio de luz) no basta.
     signals = [lv for _, lv in levels if lv in ("fuerte", "moderada", "ligera")]

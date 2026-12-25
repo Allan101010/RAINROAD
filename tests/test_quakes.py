@@ -73,6 +73,7 @@ class CoherenceTests(unittest.TestCase):
         self.assertEqual(len(quakes.build_payload(store, {})["quakes"]), 1)  # desde M3.0 se publica
 
     def test_places_in_spanish_and_accents(self):
+        self.assertEqual(quakes.spanish_place("58.5 km al Sureste de - de Panama"), "58.5 km al Sureste de Panamá")
         self.assertEqual(quakes.spanish_place("12 km NNE of Jacó, Costa Rica"), "12 km al Nor-noreste de Jacó, Costa Rica")
         self.assertEqual(quakes.spanish_place("South Of Panama"), "Sur de Panamá")
         self.assertFalse(quakes.is_costa_rica({"place": "Sur de Panamá", "lat": 8.5, "lon": -82.9}))
@@ -82,7 +83,7 @@ class ParseTests(unittest.TestCase):
     def test_usgs_filters_magnitude_region_and_type(self):
         data = {"features": [
             usgs(4.2, 9.9, -84.0, 15.0, "5 km N of San José, Costa Rica", 120),
-            usgs(2.9, 9.9, -84.0, 15.0, "pequeño", 120),            # muy débil
+            usgs(2.5, 9.9, -84.0, 15.0, "pequeño", 120),            # muy débil
             usgs(5.5, 35.0, 139.0, 10.0, "Japón", 120),             # fuera de la región
             usgs(4.0, 9.9, -84.0, 1.0, "explosión", 120, kind="quarry blast"),
             {"properties": {"mag": None}, "geometry": {"coordinates": [1, 2, 3]}},

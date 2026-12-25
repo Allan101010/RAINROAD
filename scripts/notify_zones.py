@@ -37,7 +37,7 @@ def _mm(alert: dict):
     return mm if isinstance(mm, (int, float)) else None
 
 
-APP_URL = "https://allan101010.github.io/RAINROAD/"
+APP_URL = "https://rainroad.pages.dev/"
 MAX_LISTED = 3
 
 # Misma escala de colores que la leyenda de la app: débil, moderada, fuerte, intensa.

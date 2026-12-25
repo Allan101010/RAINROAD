@@ -21,6 +21,21 @@
     };
   }
 
+  // Lluvia de los últimos 60 min con el acumulado nuevo y el historial del bot (misma regla que monitor_cameras.py).
+  // La tablet no siempre la trae; antes ese vacío borraba la lluvia de Belén, Fraijanes, La Garita y otras.
+  function rainLastHour(current, fresh, nowMs) {
+    const total = fresh.rain_since_7am_mm;
+    if (total == null) return fresh.rain_last_hour_mm != null ? fresh.rain_last_hour_mm : current.rain_last_hour_mm;
+    const history = (Array.isArray(current.sum_history) ? current.sum_history : [])
+      .filter(item => { const age = (nowMs - ms(item[0])) / 60000; return age >= 0 && age <= 65; });
+    const span = history.length ? (nowMs - ms(history[0][0])) / 60000 : 0;
+    if (!history.length || (span < 50 && fresh.rain_last_hour_mm != null)) {
+      return fresh.rain_last_hour_mm != null ? fresh.rain_last_hour_mm : current.rain_last_hour_mm;
+    }
+    const oldest = Number(history[0][1]);
+    return Math.round(Math.max(0, total < oldest ? total : total - oldest) * 10) / 10;
+  }
+
   // Mezcla los datos de la tablet en los del bot. Devuelve cuántas cosas cambió. (Prueba en tests/live.test.js)
   function merge(data, live, nowMs) {
     if (!data || !live) return 0;
@@ -31,7 +46,9 @@
       stations.forEach(fresh => {
         const current = byId.get(fresh.id);
         if (!current || ms(fresh.image_timestamp) <= ms(current.image_timestamp)) return;
+        const rain = rainLastHour(current, fresh, nowMs);
         Object.assign(current, fresh, freshness(fresh.image_timestamp, nowMs));
+        current.rain_last_hour_mm = rain;
         current.status = current.availability_status;
         current.rain_observed = current.rain_last_hour_mm != null && current.rain_last_hour_mm > 0 &&
           current.availability_status === "online" && current.image_timestamp_source === "imn_html_table";
@@ -45,7 +62,7 @@
         const current = data.home_cameras.find(c => c.id === fresh.id);
         if (!current || ms(fresh.t) <= ms(current.t)) return;
         if (nowMs - ms(fresh.t) > 20 * 60000) return;   // lectura vieja: la tablet no está enviando
-        ["estimate", "reason", "mode", "saturation", "baseline", "basis"].forEach(k => { delete current[k]; });
+        ["estimate", "reason", "mode", "saturation", "baseline", "basis", "intensity", "splash", "motion"].forEach(k => { delete current[k]; });
         Object.assign(current, fresh, { stale: false, live_source: "tablet" });
         changed += 1;
       });
@@ -57,6 +74,7 @@
     if (typeof updateAmbientLocalRain === "function") updateAmbientLocalRain();
     if (typeof updateHomeCameraMarker === "function") updateHomeCameraMarker();
     if (typeof renderCameraAlerts === "function") renderCameraAlerts();
+    if (typeof mapReady !== "undefined" && mapReady && typeof showOwnRainSource === "function") showOwnRainSource();
     if (typeof mapReady !== "undefined" && mapReady && typeof addCameraMarkers === "function" &&
         ["camerasToggle", "stationsToggle", "tempToggle"].some(id => { const el = document.getElementById(id); return el && el.checked; })) {
       addCameraMarkers();

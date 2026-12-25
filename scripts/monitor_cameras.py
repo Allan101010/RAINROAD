@@ -16,6 +16,7 @@ from __future__ import annotations
 import io
 import json
 import logging
+import math
 import os
 import re
 import statistics
@@ -804,99 +805,194 @@ def _imn_cell_text(cell) -> str:
     return cell.get_text(" ", strip=True)
 
 
-def extract_imn_table_values(html: str) -> dict:
-    """Read the IMN's accessible HTML observation tables instead of OCRing its PNG."""
-    soup = BeautifulSoup(html, "html.parser")
-    parsed_tables = []
+def _dew_point(temp: float, humidity: float) -> float:
+    """Punto de rocío (°C) que corresponde a esa temperatura y humedad (fórmula de Magnus)."""
+    gamma = math.log(max(humidity, 0.1) / 100) + 17.625 * temp / (243.04 + temp)
+    return 243.04 * gamma / (17.625 - gamma)
 
+
+def _dew_error(temp, dew, humidity) -> float:
+    """Qué tan mal calzan entre sí temperatura, punto de rocío y humedad (0 = perfecto)."""
+    if None in (temp, dew, humidity) or not (-10 <= temp <= 45 and 0 < humidity <= 100.5) or dew > temp + 0.5:
+        return 99.0
+    return abs(_dew_point(temp, min(humidity, 100.0)) - dew)
+
+
+def _decode_new_current(numbers: list, headers: list[str]) -> dict:
+    """Fila "actual" de las tablas "Time Stamp": el IMN deja fuera las celdas vacías y cambia el orden según la
+    estación. Se elige el orden en que temperatura, punto de rocío y humedad concuerdan físicamente."""
+    layouts = {
+        6: (("temp", "td", "hr", "velocidad", "direccion", "st"), ("temp", "velocidad", "direccion", "st", "td", "hr")),
+        5: (("temp", "td", "hr", "velocidad", "direccion"),),
+        4: (("temp", "td", "hr", None),),
+        3: (("temp", "td", "hr"), ("temp", "hr", "td"), ("td", "hr", "temp")),
+    }.get(min(len(numbers), 6))
+    if not layouts:
+        # Dos números y columnas de viento: velocidad y dirección (la estación no tiene termómetro).
+        if len(numbers) == 2 and "velocidad" in headers and None not in numbers and 0 <= numbers[1] <= 360:
+            return {"velocidad": numbers[0], "direccion": numbers[1]}
+        return {}
+    rows = [{key: value for key, value in zip(layout, numbers) if key} for layout in layouts]
+    best = min(rows, key=lambda r: _dew_error(r.get("temp"), r.get("td"), r.get("hr")))
+    # Si ningún orden concuerda, el sensor está dañado: mejor "sin lectura" que un dato falso.
+    return best if _dew_error(best.get("temp"), best.get("td"), best.get("hr")) <= 3 else {}
+
+
+def _decode_new_accumulated(numbers: list, temp) -> dict:
+    """Fila de acumulados de las tablas "Time Stamp". La máxima y la mínima del día sirven para saber el orden:
+    la temperatura actual tiene que caber entre las dos."""
+    layouts = {
+        5: (("vmax", "sum_lluv", "lluv_ayer", "tmax", "tmin"), ("vmax", "tmax", "tmin", "sum_lluv", "lluv_ayer")),
+        4: (("sum_lluv", "lluv_ayer", "tmax", "tmin"), ("tmax", "tmin", "sum_lluv", "lluv_ayer")),
+        3: (("vmax", "sum_lluv", "lluv_ayer"),),
+        2: (("sum_lluv", "lluv_ayer"),),
+    }.get(min(len(numbers), 5))
+    if not layouts:
+        return {}
+    rows = [dict(zip(layout, numbers)) for layout in layouts]
+    if temp is not None:
+        for row in rows:
+            limits = [row.get("tmax"), row.get("tmin")]
+            if None not in limits and min(limits) - 1.5 <= temp <= max(limits) + 1.5:
+                return row
+    return rows[0]
+
+
+def _decode_new_hourly(numbers: list, temp, has_thermometer: bool) -> dict:
+    """Fila por hora de las tablas "Time Stamp": [temperatura, lluvia, (radiación…), (presión)].
+
+    Comprobado con las filas del mediodía: el número que sube con el sol (0,9) va después de la lluvia."""
+    pressure = None
+    if len(numbers) > 1 and numbers[-1] is not None and numbers[-1] > 400:
+        pressure = numbers[-1]
+        numbers = numbers[:-1]
+    if not numbers:
+        return {"pressure": pressure}
+    first = numbers[0]
+    # Sin termómetro (Irazú, Chirripó) o con la temperatura ausente de esta fila (Puntarenas), empieza por la lluvia.
+    no_temp = (temp is not None and first is not None and abs(first - temp) > 12) or (temp is None and not has_thermometer)
+    if no_temp:
+        return {"lluvia": first, "pressure": pressure}
+    rain = numbers[1] if len(numbers) > 1 else None
+    if len(numbers) == 3 and rain is not None and rain >= 35 and numbers[2] is not None and numbers[2] < rain:
+        rain = numbers[2]   # Altamira: el segundo número es la humedad
+    return {"temp": first, "lluvia": rain, "pressure": pressure}
+
+
+IMN_ALIASES = {
+    "temp": ("temp", "temperatura", "temp_c_avg"), "td": ("td", "td_avg"), "hr": ("hr", "rh", "rh_avg"),
+    "velocidad": ("velocidad",), "direccion": ("direccion", "direction"), "lluvia": ("lluvia", "luvia"),
+    "vmax": ("vmax",), "sum_lluv": ("sum_lluv",), "lluv_ayer": ("lluv_ayer",),
+    "pressure": ("p_atm", "pres_mb", "pres_atm", "presion", "presion_atm"),
+}
+
+
+def _named(row: dict) -> dict:
+    """Pasa una fila de encabezados del IMN a los nombres que usa RainTrack (números o None)."""
+    out = {}
+    for name, keys in IMN_ALIASES.items():
+        for key in keys:
+            if key in row:
+                out[name] = parse_localized_number(row[key])
+                break
+    return out
+
+
+def _in_range(value, low: float, high: float):
+    return value if value is not None and low <= value <= high else None
+
+
+IMN_ROW_START = re.compile(
+    r"^(\d{1,2}/\d{1,2}/\d{4}(?:\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?)?)?)\s+(.+)$", re.IGNORECASE)
+
+
+def extract_imn_table_values(html: str) -> dict:
+    """Lee las tres tablas públicas de una estación del IMN: por hora, acumulados y lectura actual.
+
+    Hay dos formatos. Las que empiezan con "Fecha" traen cada dato bajo su encabezado (con celdas vacías si falta).
+    Las que empiezan con "Time Stamp" (desde el 23-nov) omiten las celdas vacías y no siempre siguen el encabezado,
+    así que se descifran por cantidad de números y coherencia física."""
+    soup = BeautifulSoup(html, "html.parser")
+    tables = []
     for table in soup.find_all("table"):
         rows = table.find_all("tr")
         for index, row in enumerate(rows):
             cells = [_imn_cell_text(cell) for cell in row.find_all(["th", "td"])]
             if not cells or normalize_imn_header(cells[0]) != "fecha":
                 continue
-
             headers = [normalize_imn_header(cell) for cell in cells]
-            data_row = None
+            new_format = normalize_imn_header(cells[0]) == "fecha" and "stamp" in cells[0].lower()
             for candidate in rows[index + 1:]:
-                values = [
-                    _imn_cell_text(cell)
-                    for cell in candidate.find_all(["th", "td"])
-                    if _imn_cell_text(cell)
-                ]
-                if values and len(headers) > 1:
-                    # Algunas tablas del IMN envuelven la fila en una sola celda;
-                    # otras dejan celdas vacías o separan la fecha del resto.
-                    raw = " ".join(values)
-                    match = re.match(
-                        r"^(\d{1,2}/\d{1,2}/\d{4}(?:\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:a\.?\s*m\.?|p\.?\s*m\.?)?)?)\s+(.+)$",
-                        raw,
-                        re.IGNORECASE,
-                    )
-                    if match:
-                        date_text, remainder = match.groups()
-                        numeric_values = re.findall(
-                            r"[-+]?(?:\d{1,3}(?:[.\s]\d{3})+|\d+)(?:[.,]\d+)?",
-                            remainder,
-                        )
-                        if len(numeric_values) >= len(headers) - 1:
-                            values = [date_text] + numeric_values[:len(headers) - 1]
-                # Las tablas nuevas del IMN traen filas más cortas que su encabezado (las columnas
-                # del final vienen vacías): se aceptan, y zip() alinea las que sí tienen dato.
-                if values and values[0] and len(values) >= min(len(headers), 3):
-                    data_row = dict(zip(headers, values))
-                    # Tabla nueva "Time Stamp" con filas de fecha + 2 números (celdas vacías en medio):
-                    # zip() corre las columnas (la lluvia caía en "temp"). Son temperatura y lluvia.
-                    if len(values) == 3 and "lluvia" in headers and "lluvia" not in data_row and "temp" in headers:
-                        data_row = {"fecha": values[0], "temp": values[1], "lluvia": values[2]}
-                    break
-            if data_row:
-                parsed_tables.append(data_row)
+                values = [_imn_cell_text(cell) for cell in candidate.find_all(["th", "td"])]
+                filled = [value for value in values if value]
+                if len(filled) < 2 or not values[0]:
+                    continue
+                if len(values) != len(headers) and not new_format:
+                    # Algunas tablas envuelven la fila en una sola celda: se separan los números.
+                    match = IMN_ROW_START.match(" ".join(filled))
+                    numbers = re.findall(r"[-+]?(?:\d{1,3}(?:[.\s]\d{3})+|\d+)(?:[.,]\d+)?", match.group(2)) if match else []
+                    if len(numbers) >= len(headers) - 1:
+                        values = [match.group(1)] + numbers[:len(headers) - 1]
+                tables.append({"headers": headers, "new": new_format, "fecha": values[0], "values": values,
+                               "numbers": [parse_localized_number(value) for value in filled[1:]]})
+                break
             break
 
-    hourly_candidates = [row for row in parsed_tables if "lluvia" in row]
-    hourly = next(
-        (row for row in hourly_candidates if "temp" in row or "temperatura" in row),
-        hourly_candidates[0] if hourly_candidates else {},
-    )
-    accumulated = next(
-        (row for row in parsed_tables if "sum_lluv" in row or "lluv_ayer" in row),
-        {},
-    )
-    current = next(
-        (row for row in parsed_tables if any(key in row for key in ("hr", "velocidad", "direccion", "td"))),
-        {},
-    )
-    if not current:
-        current = next(
-            (row for row in parsed_tables if "vmax" in row or "vpmax" in row),
-            {},
-        )
+    def kind(table: dict) -> str:
+        names = set(table["headers"])
+        if names & {"sum_lluv", "lluv_ayer"}:
+            return "accumulated"
+        if names & {"lluvia", "luvia", "lluv_mm_tot"} and not names & {"velocidad", "direccion", "sens_termica", "td"}:
+            return "hourly"
+        if names & {"hr", "rh", "velocidad", "direccion", "td", "td_avg", "rh_avg"}:
+            return "current"
+        return "other"
 
-    timestamps = [
-        parsed
-        for parsed in (parse_imn_local_datetime(row.get("fecha")) for row in parsed_tables)
-        if parsed is not None
-    ]
-    timestamp = max(timestamps) if timestamps else None
-    table_debug = " || ".join(
-        f"headers={','.join(row.keys())}; fecha={row.get('fecha', '')}"
-        for row in parsed_tables[:5]
-    )
+    rows = {}
+    for table in tables:
+        rows.setdefault(kind(table), table)
+
+    def decode(name: str, *extra) -> dict:
+        table = rows.get(name)
+        if not table:
+            return {}
+        if not table["new"]:
+            return _named(dict(zip(table["headers"], table["values"])))
+        if name == "current":
+            return _decode_new_current(table["numbers"], table["headers"])
+        return {"hourly": _decode_new_hourly, "accumulated": _decode_new_accumulated}[name](table["numbers"], *extra)
+
+    current = decode("current")
+    temperature = current.get("temp")
+    thermometer = len(rows.get("accumulated", {}).get("numbers", [])) >= 4
+    hourly = decode("hourly", *((temperature, thermometer) if rows.get("hourly", {}).get("new") else ()))
+    if temperature is None:
+        temperature = hourly.get("temp")
+    accumulated = decode("accumulated", *((temperature,) if rows.get("accumulated", {}).get("new") else ()))
+
+    stamps = {name: parse_imn_local_datetime(table["fecha"]) for name, table in rows.items()}
+    known = [stamp for stamp in stamps.values() if stamp is not None]
+    timestamp = max(known) if known else None
+    rain_hour = hourly.get("lluvia")
+    # La fila por hora solo vale como "última hora" si no se quedó atrás de las otras tablas.
+    if timestamp and stamps.get("hourly") and timestamp - stamps["hourly"] > timedelta(minutes=130):
+        rain_hour = None
+    table_debug = " || ".join(f"{name}:{'nuevo' if t['new'] else 'fecha'}:{len(t['numbers'])}" for name, t in rows.items())
     return {
         "image_timestamp": timestamp.replace(microsecond=0).isoformat().replace("+00:00", "Z") if timestamp else None,
         "image_timestamp_source": "imn_html_table" if timestamp else "not_provided",
-        "rain_last_hour_mm": parse_localized_number(hourly.get("lluvia")),
-        "rain_since_7am_mm": parse_localized_number(accumulated.get("sum_lluv")),
-        "rain_previous_24h_mm": parse_localized_number(accumulated.get("lluv_ayer")),
-        "temperature_c": parse_localized_number(current.get("temp")) or parse_localized_number(hourly.get("temp")),
-        "humidity_percent": parse_localized_number(current.get("hr")),
-        "wind_speed_kmh": parse_localized_number(current.get("velocidad")),
-        "wind_direction_deg": parse_localized_number(current.get("direccion") or current.get("direction")),
-        "wind_gust_kmh": parse_localized_number(current.get("vmax") or current.get("vpmax") or accumulated.get("vmax") or accumulated.get("vpmax")),
-        "dew_point_c": parse_localized_number(current.get("td")),
-        "pressure_hpa": parse_localized_number(hourly.get("p_atm") or hourly.get("pres_mb") or hourly.get("pres_atm") or current.get("p_atm") or current.get("pres_mb") or current.get("pres_atm")),
-        "table_row_count": len(parsed_tables),
+        # Los límites descartan valores imposibles de sensores dañados.
+        "rain_last_hour_mm": _in_range(rain_hour, 0, 250),
+        "rain_since_7am_mm": _in_range(accumulated.get("sum_lluv"), 0, 900),
+        "rain_previous_24h_mm": _in_range(accumulated.get("lluv_ayer"), 0, 900),
+        "temperature_c": _in_range(temperature, -10, 45),
+        "humidity_percent": _in_range(current.get("hr"), 0, 100.5),
+        "wind_speed_kmh": _in_range(current.get("velocidad"), 0, 200),
+        "wind_direction_deg": _in_range(current.get("direccion"), 0, 360),
+        "wind_gust_kmh": _in_range(accumulated.get("vmax"), 0, 300),
+        "dew_point_c": _in_range(current.get("td"), -40, 35),
+        "pressure_hpa": _in_range(hourly.get("pressure"), 500, 1060),
+        "table_row_count": len(tables),
         "table_debug": table_debug,
         "data_source": "imn_html_table",
     }
@@ -974,11 +1070,11 @@ def apply_station_history(stations: list[dict], previous_stations: dict) -> None
 
 
 RAIN_WINDOW_MIN = 65
+RAIN_WINDOW_ENOUGH_MIN = 50
 
 
 def apply_rain_from_accumulated(stations: list[dict], previous_stations: dict) -> None:
-    """Respaldo para estaciones cuya tabla por hora viene incompleta: la lluvia de la última hora
-    sale de cuánto subió el acumulado "desde las 7 a.m." entre lecturas (el acumulado se reinicia a las 7)."""
+    """Lluvia de los últimos 60 min: sale de cuánto subió el acumulado "desde las 7 a.m." entre lecturas (el acumulado se reinicia a las 7)."""
     now = utc_now()
     for station in stations:
         total = station.get("rain_since_7am_mm")
@@ -994,7 +1090,10 @@ def apply_rain_from_accumulated(stations: list[dict], previous_stations: dict) -
                 continue
         history.append((now, float(total)))
         station["sum_history"] = [[when.replace(microsecond=0).isoformat().replace("+00:00", "Z"), value] for when, value in history][-12:]
-        if station.get("rain_last_hour_mm") is not None or len(history) < 2:
+        span = (now - history[0][0]).total_seconds() / 60
+        # La tabla por hora se queda pegada hasta la hora siguiente (a las 8:55 todavía dice lo que cayó de 7 a 8).
+        # Con historial suficiente manda la ventana móvil del acumulado; si no, la tabla por hora.
+        if len(history) < 2 or (station.get("rain_last_hour_mm") is not None and span < RAIN_WINDOW_ENOUGH_MIN):
             continue
         oldest = history[0][1]
         # Si el acumulado bajó, se reinició a las 7 a.m.: todo lo que marca ahora cayó después del reinicio.
@@ -1568,7 +1667,7 @@ def main() -> int:
                 "name": "NEOJACO · WeatherLink",
                 "url": "https://www.weatherlink.com/embeddablePage/show/893d2aa1a69d47928c05b4c1c8e1b6c0/slim",
                 "type": "external_station_widget",
-                "note": "Panel público visible desde el marcador de Jacó; el bot lee su JSON público y solo lo usará si reporta datos de menos de 60 min; su última lectura es de nov-2025 (estación sin transmitir)."
+                "note": "Panel público de Jacó; el bot lee su JSON público y solo lo usará si reporta datos de menos de 60 min; su última lectura es de nov-2025 (estación sin transmitir)."
             },
         ],
         "visual_rain_detection": "disabled",

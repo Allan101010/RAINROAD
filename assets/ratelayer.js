@@ -2,7 +2,6 @@
    que reporta precipitación reciente. No interpola ni inventa datos entre estaciones. */
 (function () {
   "use strict";
-  const KEY = "raintrack-ownrain";
   // La cámara ve lluvia local: se muestra alrededor de 10 km (mismo radio que usa el resumen de arriba).
   const HOME_RAIN_RADIUS_M = (typeof HOME_RAIN_RADIUS_KM !== "undefined" ? HOME_RAIN_RADIUS_KM : 10) * 1000;
   // Radio de la zona de lluvia de una estación: la llovizna es más local; más lluvia, zona más amplia.
@@ -10,10 +9,10 @@
   const STORM_MM = 8; // lluvia intensa: se trata como tormenta (el IMN no publica rayos con coordenadas)
   let canvas, ctx, raf = null, W = 0, H = 0, dpr = 1, cells = [], lastCellsAt = 0;
 
-  const pref = () => { try { return localStorage.getItem(KEY) !== "0"; } catch (e) { return true; } };
-
-  // Edad real del dato (minutos): la que tenía al guardarse + el tiempo desde que se guardó.
+  // Edad real del dato (minutos): por la hora de la lectura; si falta, la que tenía al guardarse + el tiempo desde entonces.
   function stationAge(s, gen) {
+    const read = Date.parse(s.image_timestamp || "");
+    if (Number.isFinite(read)) return Math.max(0, (Date.now() - read) / 60000);
     const base = Number(s.image_age_minutes);
     return (Number.isFinite(base) ? base : 0) + Math.max(0, (Date.now() - gen) / 60000);
   }
@@ -31,7 +30,7 @@
     const gen = cameraMonitorData.generated_at ? new Date(cameraMonitorData.generated_at).getTime() : 0;
     if (!gen || Date.now() - gen > 80 * 60 * 1000) return [];
     const rows = Array.isArray(cameraMonitorData.stations) ? cameraMonitorData.stations : [];
-    return rows.filter(s => (s.availability_status === "online" || s.availability_status === "delayed") && Number(s.rain_last_hour_mm) > 0
+    return rows.filter(s => !s.dead && (s.availability_status === "online" || s.availability_status === "delayed") && Number(s.rain_last_hour_mm) > 0
       && Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lon)))
       .map(s => Object.assign({}, s, { _fresh: freshness(Number(s.rain_last_hour_mm), stationAge(s, gen)) }))
       .filter(s => s._fresh > 0.03);
@@ -190,9 +189,7 @@
     if (ctx) ctx.clearRect(0, 0, W, H);
   }
   function sync() {
-    const sel = document.getElementById("radarSource");
-    const on = sel && sel.value === "raintrack";
-    if (on && typeof map !== "undefined" && map && mapReady) start(); else stop();
+    if (typeof map !== "undefined" && map && mapReady) start(); else stop();
   }
 
   document.addEventListener("DOMContentLoaded", () => {

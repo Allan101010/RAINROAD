@@ -32,7 +32,7 @@ CR_TZ = timezone(timedelta(hours=-6))  # el OVSICORI publica la hora local de Co
 BBOX = {"lat_min": 4.5, "lat_max": 13.5, "lon_min": -89.0, "lon_max": -80.5}
 CR_BOX = {"lat_min": 8.0, "lat_max": 11.3, "lon_min": -86.0, "lon_max": -82.5}
 MIN_MAG = 3.0
-PARSE_MIN_MAG = 3.0  # se leen desde aquí para emparejar fuentes (una da 3.4 y otra 3.5); se publica desde MIN_MAG
+PARSE_MIN_MAG = 2.7  # se leen desde aquí para emparejar fuentes (una da 2.9 y otra 3.1); se publica desde MIN_MAG
 KEEP_HOURS = 8
 ALERT_CR_MIN = 4.0     # aviso al celular: Costa Rica desde esta magnitud
 ALERT_ANY_MIN = 5.0    # aviso al celular: cualquier sismo de la región desde esta magnitud
@@ -142,7 +142,7 @@ def parse_ovsicori(page: str) -> list[dict]:
             stamp = datetime.strptime(when.group(1), "%Y-%m-%d %H:%M:%S").replace(tzinfo=CR_TZ)
             events.append({"src": "ovsicori", "t": stamp.timestamp(), "lat": lat, "lon": lon, "mag": value,
                            "depth": _number(depth.group(1)) if depth else None,
-                           "place": place.group(1).strip() if place else ""})
+                           "place": spanish_place(place.group(1)) if place else ""})
         except (ValueError, TypeError, AttributeError):
             continue
     return events
@@ -163,6 +163,7 @@ _WORDS = [("Near Coast Of", "Cerca de la costa de"), ("Off Coast Of", "Frente a 
 def spanish_place(place: str) -> str:
     """Pasa al español los lugares de USGS ("12 km NNE of Jacó, Costa Rica") y EMSC ("South Of Panama")."""
     text = str(place or "").strip()
+    text = re.sub(r"\bde\s+-\s+de\b", "de", text)   # el OVSICORI escribe "al Sureste de - de Panama"
     m = re.match(r"^(\d+(?:\.\d+)?)\s*km\s+([NSEW]{1,3})\s+of\s+(.+)$", text, re.I)
     if m and m.group(2).upper() in _DIRS:
         return f"{m.group(1)} km al {_DIRS[m.group(2).upper()]} de {m.group(3)}"
@@ -235,7 +236,8 @@ def alert_message(event: dict, now_epoch: float) -> dict:
     minutes = max(0, round((now_epoch - event["t"]) / 60))
     where = event["place"] or "Costa Rica y alrededores"
     depth = f" Profundidad: {event['depth']:.0f} km." if event.get("depth") is not None else ""
-    sources = " y ".join(s.upper() for s in event["src"])
+    names = [s.upper() for s in event["src"]]
+    sources = ", ".join(names[:-1]) + " y " + names[-1] if len(names) > 1 else "".join(names)
     body = (f"{where}.{depth} Hace {minutes} min · fuente: {sources}.\n"
             "Este aviso llega después del sismo; no es una alerta temprana. Magnitud preliminar, puede cambiar.")
     if event["cr"]:

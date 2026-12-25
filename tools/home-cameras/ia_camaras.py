@@ -19,7 +19,7 @@ from pathlib import Path
 
 import aviones_casa
 
-PAGES = "https://allan101010.github.io/RAINROAD/"
+DATOS = aviones_casa.WORKER + "/datos/"   # lo que publica esta misma tablet (la copia de github.io quedó congelada)
 LOCAL_TZ = timezone(timedelta(hours=-6))
 EVERY_S = 20 * 60
 START_HOUR, END_HOUR = 6, 17       # de 6:00 a 17:59 (de noche la mayoría no se ve)
@@ -137,8 +137,8 @@ def loop() -> None:
             hour = datetime.now(LOCAL_TZ).hour
             if START_HOUR <= hour <= END_HOUR and time.time() - last_round >= EVERY_S:
                 last_round = time.time()
-                cams = pick_cameras(_json(PAGES + "camera-catalog.json?t=" + str(int(time.time()))),
-                                    _json(PAGES + "camera-alerts.json?t=" + str(int(time.time()))), rotate=True)
+                cams = pick_cameras(_json(DATOS + "catalogo?t=" + str(int(time.time()))),
+                                    _json(DATOS + "camaras?t=" + str(int(time.time()))), rotate=True)
                 counts: dict[str, int] = {}
                 state = _load_state()
                 now = time.time()
@@ -189,7 +189,7 @@ if __name__ == "__main__":
     import requests
     s = requests.Session()
     s.headers["User-Agent"] = "Mozilla/5.0 (Linux; Android 14) RainTrackCR-tablet/1.0"
-    cams = pick_cameras(_json(PAGES + "camera-catalog.json"), _json(PAGES + "camera-alerts.json"))
+    cams = pick_cameras(_json(DATOS + "catalogo"), _json(DATOS + "camaras"))
     for cam in cams[: int(sys.argv[1]) if len(sys.argv) > 1 else 3]:  # prueba a mano (sin revisar congeladas)
         try:
             print(cam["id"], classify(s, cam))

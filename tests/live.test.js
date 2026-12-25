@@ -41,3 +41,14 @@ assert.equal(freshness("2026-11-20T18:20:00Z", now).availability_status, "delaye
 assert.equal(freshness(null, now).availability_status, "unknown");
 assert.equal(merge(null, live, now), 0);
 console.log("live tests ok");
+
+// La tablet no trae la lluvia por hora (null): se calcula con el acumulado, no se borra.
+{
+  const d = { stations: [{ id: "imn-belen", image_timestamp: "2026-11-20T18:40:00Z", rain_last_hour_mm: 3, availability_status: "online",
+    image_timestamp_source: "imn_html_table", sum_history: [["2026-11-20T18:05:00Z", 1.0], ["2026-11-20T18:40:00Z", 4.0]] }], home_cameras: [] };
+  merge(d, { estaciones: { stations: [{ id: "imn-belen", image_timestamp: "2026-11-20T18:57:00Z", image_timestamp_source: "imn_html_table",
+    rain_last_hour_mm: null, rain_since_7am_mm: 5.2 }] } }, now);
+  assert.equal(d.stations[0].rain_last_hour_mm, 4.2);
+  assert.equal(d.stations[0].rain_observed, true);
+}
+console.log("live rain window ok");

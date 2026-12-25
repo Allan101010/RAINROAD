@@ -53,7 +53,9 @@ class ImnTimeStampHeaderTests(unittest.TestCase):
         self.assertEqual(values["rain_since_7am_mm"], 44.6)
         self.assertEqual(values["humidity_percent"], 96.3)
         self.assertEqual(values["temperature_c"], 17.0)
-        self.assertIsNone(values["rain_last_hour_mm"])
+        self.assertEqual(values["rain_last_hour_mm"], 0.6)
+        self.assertEqual(values["wind_speed_kmh"], 12.9)
+        self.assertEqual(values["wind_direction_deg"], 28.9)
 
     def test_time_stamp_hourly_row_with_temp_and_rain_only(self):
         """Alfredo Volio 1-dic: fila 'fecha, 17,4, 2,2' = temperatura y lluvia de la última hora."""
@@ -61,11 +63,10 @@ class ImnTimeStampHeaderTests(unittest.TestCase):
             "<table><tr><th>Time Stamp</th><th>ESTACION</th><th>Temp</th><th>RH_Avg</th><th>Lluvia</th><th>FREC_VIEN</th></tr>"
             "<tr><td>01/12/2026 08:00 a. m.</td><td>17,4</td><td>2,2</td></tr></table>"
             "<table><tr><th>Time Stamp</th><th>Vmax</th><th>SUM_lluv</th><th>LLUV_ayer</th></tr>"
-            "<tr><td>01/12/2026 08:24:39 a. m.</td><td>2,2</td><td>37,4</td><td>18,4</td></tr></table>"
+            "<tr><td>01/12/2026 08:24:39 a. m.</td><td>2,2</td><td>37,4</td><td>18,4</td><td>17,0</td></tr></table>"
         )
         values = cams.extract_imn_table_values(html)
         self.assertEqual(values["rain_last_hour_mm"], 2.2)
-        self.assertEqual(values["rain_since_7am_mm"], 37.4)
 
     def test_cells_closed_with_th_do_not_shift_columns(self):
         """Alfredo Volio 1-dic: <td>..</th> anida las celdas; el viento salía igual al punto de rocío."""
@@ -104,6 +105,93 @@ class ImnTimeStampHeaderTests(unittest.TestCase):
         with patch.object(cams, "utc_now", return_value=now):
             cams.apply_rain_from_accumulated([station], previous)
         self.assertEqual(station["rain_last_hour_mm"], 1.2)
+
+
+class ImnRealRowsTests(unittest.TestCase):
+    """Filas reales del 24-dic-2026: cada estación omite celdas y ordena distinto."""
+    HOURLY = ["Time Stamp", "ESTACION", "Temp", "RH_Avg", "Rad_max", "RAD_KW_m2_Min", "RAD_MJ_m2_Tot", "Lluvia", "FREC_VIEN"]
+    ACC = ["Time Stamp", "Vmax", "SUM_lluv", "LLUV_ayer", "Tmax", "Tmin", "WatchD", "SkipS"]
+    NOW = ["Time Stamp", "Temp", "Td", "HR", "VCORR_m_s_Max", "Velocidad", "VCORR_m_s_WVc(2)", "Direccion", "Sens térmica"]
+
+    def read(self, hourly, acc, now, headers=None):
+        def tbl(head, row):
+            return ("<table><tr>" + "".join(f"<th>{h}</th>" for h in head) + "</tr><tr>"
+                    + "".join(f"<td>{c}</td>" for c in row) + "</tr></table>")
+        h, a, n = headers or (self.HOURLY, self.ACC, self.NOW)
+        first = "24/12/2026 08:00 p. m."
+        return cams.extract_imn_table_values(
+            tbl(h, [first] + hourly.split()) + tbl(a, ["24/12/2026 08:30:00 p. m."] + acc.split()) + tbl(n, ["24/12/2026"] + now.split()))
+
+    def test_wind_is_not_the_direction(self):
+        v = self.read("22,6 0,0 0,0", "38,1 0,0 0,0 31,8 18,2", "23,1 15,7 63,2 17,4 99,5 21,7")   # Belén
+        self.assertEqual((v["wind_speed_kmh"], v["wind_direction_deg"], v["wind_gust_kmh"]), (17.4, 99.5, 38.1))
+
+    def test_noon_radiation_is_not_rain(self):
+        v = self.read("30,6 0,0 1,0", "38,1 0,0 0,0 31,8 18,2", "30,1 15,7 41,7 17,4 99,5 31,7")
+        self.assertEqual(v["rain_last_hour_mm"], 0.0)
+
+    def test_balsa_puts_dew_point_and_humidity_last(self):
+        v = self.read("20,3 0,0", "28,3 0,0 0,0 25,3 18,7", "19,9 13,2 328,3 20,8 19,3 96,5")
+        self.assertEqual((v["humidity_percent"], v["wind_speed_kmh"], v["wind_direction_deg"]), (96.5, 13.2, 328.3))
+
+    def test_poas_dry_air_is_real_and_max_min_are_not_rain(self):
+        v = self.read("14,8 0,0", "19,6 18,2 14,2 0,0 0,0", "15,3 -10,3 16,1 13,6 42,0 9,6")
+        self.assertEqual((v["humidity_percent"], v["dew_point_c"]), (16.1, -10.3))
+        self.assertEqual((v["rain_since_7am_mm"], v["rain_previous_24h_mm"]), (0.0, 0.0))
+
+    def test_san_mateo_and_puntarenas_orders(self):
+        head = (["Time Stamp", "ESTACION", "Temp", "RH_Avg", "Lluvia"], ["Time Stamp", "Tmax", "Tmin", "SUM_lluv", "LLUV_ayer"],
+                ["Time Stamp", "Temp", "HR", "LLUV_mm_Tot", "Td"])
+        v = self.read("26,1 0,0", "0,0 0,0 37,2 19,8", "24,9 24,8 99,9", head)
+        self.assertEqual((v["humidity_percent"], v["rain_since_7am_mm"], v["rain_previous_24h_mm"]), (99.9, 0.0, 0.0))
+        v = self.read("22,1 0,0", "0,0 0,2 27,3 18,2", "22,0 98,9 21,8", head)
+        self.assertEqual((v["humidity_percent"], v["dew_point_c"], v["rain_previous_24h_mm"]), (98.9, 21.8, 0.2))
+        v = self.read("0,0 0,9 1010,3", "0,0 0,0 31,6 24,3", "25,1 75,4 30,0")
+        self.assertEqual((v["temperature_c"], v["humidity_percent"], v["rain_last_hour_mm"]), (30.0, 75.4, 0.0))
+        self.assertIsNone(v["wind_gust_kmh"])
+
+    def test_stations_without_thermometer(self):
+        v = self.read("0,0 1,0", "23,0 0,0 0,0", "18,4 48,7")   # Volcán Irazú: solo viento, lluvia y radiación
+        self.assertIsNone(v["temperature_c"])
+        self.assertEqual((v["wind_speed_kmh"], v["rain_last_hour_mm"], v["wind_gust_kmh"]), (18.4, 0.0, 23.0))
+        v = self.read("0,0 1,2 667,0", "0,0 0,0", "")   # Chirripó
+        self.assertEqual((v["rain_last_hour_mm"], v["pressure_hpa"], v["rain_since_7am_mm"]), (0.0, 667.0, 0.0))
+
+    def test_altamira_humidity_is_not_rain(self):
+        v = self.read("21,1 98,1 0,0", "23,2 0,0 0,0 27,2 16,1", "20,1 18,1 88,8 5,1 353,1 22,0")
+        self.assertEqual(v["rain_last_hour_mm"], 0.0)
+
+    def test_broken_sensor_gives_no_reading(self):
+        v = self.read("0,4 0,0 867,1", "19,1 5,6 24,8", "8,4 116,8 -94,3")   # Ciudad de los Niños
+        self.assertIsNone(v["humidity_percent"])
+
+    def test_since_7am_and_yesterday_without_gust(self):
+        v = self.read("17,4 2,2", "2,2 37,4 18,4 17,0", "17,1 16,6 97,1")   # Alfredo Volio, 1-dic
+        self.assertEqual((v["rain_since_7am_mm"], v["rain_previous_24h_mm"], v["wind_gust_kmh"]), (2.2, 37.4, None))
+
+    def test_old_format_keeps_empty_cells_in_place(self):
+        html = ("<table><tr><th>Fecha</th><th>Temp</th><th>Luvia</th><th>Rad_max</th><th>Presión</th></tr>"
+                "<tr><td>24/12/2026 08:00 p. m.</td><td>25,25</td><td></td><td>0,00</td><td>976,53</td></tr></table>"
+                "<table><tr><th>Fecha</th><th>Vmax</th><th>SUM_lluv</th><th>LLUV_ayer</th><th>Tmax</th><th>Tmin</th></tr>"
+                "<tr><td>24/12/2026 08:27:51 p. m.</td><td>30,4</td><td></td><td></td><td>34,29</td><td>19,89</td></tr></table>"
+                "<table><tr><th>Fecha</th><th>Temp</th><th>Td</th><th>RH</th><th>Velocidad</th><th>Dirección</th><th>Sens. term</th></tr>"
+                "<tr><td>24/12/2026</td><td>26,83</td><td>22,42</td><td>77,13</td><td>10,84</td><td>70,32</td><td>29,68</td></tr></table>")
+        v = cams.extract_imn_table_values(html)   # Santa Rosa: sin pluviómetro
+        self.assertIsNone(v["rain_since_7am_mm"])
+        self.assertIsNone(v["rain_last_hour_mm"])
+        self.assertEqual((v["humidity_percent"], v["wind_gust_kmh"], v["pressure_hpa"]), (77.13, 30.4, 976.53))
+
+
+class RollingRainTests(unittest.TestCase):
+    def test_rain_that_stopped_an_hour_ago_is_not_current(self):
+        now = datetime(2026, 12, 1, 14, 55, tzinfo=timezone.utc)
+        station = {"id": "imn-x", "availability_status": "online", "rain_since_7am_mm": 6.0,
+                   "rain_last_hour_mm": 6.0, "rain_observed": True, "image_timestamp_source": "imn_html_table"}
+        previous = {"imn-x": {"sum_history": [["2026-12-01T13:55:00Z", 6.0], ["2026-12-01T14:25:00Z", 6.0]]}}
+        with patch.object(cams, "utc_now", return_value=now):
+            cams.apply_rain_from_accumulated([station], previous)
+        self.assertEqual(station["rain_last_hour_mm"], 0.0)
+        self.assertFalse(station["rain_observed"])
 
 
 class StationFreshnessTests(unittest.TestCase):
@@ -647,13 +735,20 @@ def test_home_splash_real_rain_still_detected_with_low_motion():
     assert ct.estimate_home_rain(row(49, 8.52), hist)["estimate"] == "rain"
 
 
-def test_home_splash_rain_in_full_daylight_is_not_blocked_by_flicker_gate():
-    """1-dic: llovía de día y el filtro de luces de Navidad dejaba la cámara en 'desconocido'."""
+def _home_row(clock, road, ref, motion, hour):
+    return {"t": f"2026-12-01T{clock}:00Z", "hour": hour, "q": "usable", "cam": "c",
+            "f": {"saturation": 40, "luma": 130, "ground_luma": 100, "splash_road": road, "splash_ref": ref, "motion": motion}}
+
+
+def test_home_daytime_rain_survives_one_shaky_reading():
+    """Una ráfaga (lectura movida) no debe tapar la lluvia de los 20 minutos siguientes."""
     import camera_training as ct
+    hist = [_home_row("14:00", 0.3, 9.0, 7.0, 8), _home_row("14:02", 5.3, 0.0, 1.1, 8)]
+    assert ct.estimate_home_rain(_home_row("14:04", 7.9, 0.01, 1.4, 8), hist)["estimate"] == "rain"
 
-    def row(m, road, ref, motion):
-        return {"t": f"2026-12-01T14:{m:02d}:00Z", "hour": 8, "q": "usable", "cam": "c",
-                "f": {"saturation": 40, "luma": 130, "ground_luma": 100, "splash_road": road, "splash_ref": ref, "motion": motion}}
 
-    hist = [row(0, 9.0, 0.2, 5.0)]
-    assert ct.estimate_home_rain(row(2, 9.5, 0.2, 4.5), hist)["estimate"] == "rain"
+def test_home_daytime_wind_is_not_rain():
+    """1-dic a las 2:20 p. m.: solo viento, salpicaduras 67; las estaciones cercanas marcaban 0."""
+    import camera_training as ct
+    hist = [_home_row("20:16", 38.0, 1.8, 3.7, 14), _home_row("20:18", 57.3, 2.0, 6.0, 14)]
+    assert ct.estimate_home_rain(_home_row("20:20", 67.36, 1.0, 3.5, 14), hist)["estimate"] not in ("rain", "possible_rain")

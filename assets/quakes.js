@@ -1,5 +1,5 @@
 /* Temblores y terremotos (OVSICORI + USGS + EMSC).
-   Un workflow de GitHub lee las dos fuentes cada ~30 s y publica quakes.json en la rama quakes-data.
+   La tablet de la casa lee las tres fuentes cada ~30 s y las publica en el Worker de Cloudflare.
    Aquí se dibujan en el mapa (desde M3.0), se listan en su sección y, desde M5, salen en el aviso de arriba.
    IMPORTANTE: informa DESPUÉS del sismo. No es una alerta temprana. */
 (function () {
@@ -42,7 +42,8 @@
   }
 
   function sourcesText(q) {
-    return (q.src || []).map(s => String(s).toUpperCase()).join(" y ");
+    const names = (q.src || []).map(s => String(s).toUpperCase());
+    return names.length > 1 ? names.slice(0, -1).join(", ") + " y " + names[names.length - 1] : names.join("");
   }
 
   const SHOW_HOURS = 8; // solo se muestran los de las últimas 8 horas
@@ -59,6 +60,8 @@
   function saveDismissed(set) {
     try { localStorage.setItem(DISMISS_KEY, JSON.stringify(Array.from(set).slice(-50))); } catch (e) {}
   }
+
+  const minMagText = () => Number((payload && payload.min_mag) || 3).toFixed(1);
 
   function stale() {
     if (!payload || !payload.generated_at) return false;
@@ -147,11 +150,11 @@
     }
     const readAge = payload.generated_at ? Math.round((Date.now() - Date.parse(payload.generated_at)) / 60000) : null;
     if (info) {
-      info.textContent = all.length + " en las últimas 8 h (M" + (payload.min_mag || 3.0) + " o más)" +
+      info.textContent = all.length + " en las últimas 8 h (M" + minMagText() + " o más)" +
         (readAge != null ? " · lectura hace " + readAge + " min" : "") + (stale() ? " · datos atrasados" : "");
     }
     if (!all.length) {
-      box.innerHTML = "<p class=\"tiny\">Sin temblores de M" + (payload.min_mag || 3.0) + " o más en las últimas 8 horas, según OVSICORI, USGS y EMSC.</p>";
+      box.innerHTML = "<p class=\"tiny\">Sin temblores de M" + minMagText() + " o más en las últimas 8 horas, según OVSICORI, USGS y EMSC.</p>";
       return;
     }
     const shown = showAll ? all : all.slice(0, LIST_SHORT);

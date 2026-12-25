@@ -1,5 +1,5 @@
 /* Rayos reales de Costa Rica (NOAA GOES-19 GLM).
-   Un workflow de GitHub lee el satélite cada ~30 s y publica lightning.json en la rama lightning-data.
+   La tablet de la casa lee el satélite cada ~30 s y publica los destellos en el Worker de Cloudflare.
    Aquí se dibujan como puntos sobre el mapa, con color y tamaño según su antigüedad. */
 (function () {
   "use strict";
@@ -96,7 +96,7 @@
     if (!payload) { el.textContent = "Rayos reales del satélite GOES-19 (NOAA). Cargando…"; return; }
     const recent = ((payload.flashes) || []).filter(f => ageMinutes(f[0]) <= MAX_AGE_MIN).length;
     const readAge = payload.generated_at ? Math.round((Date.now() - Date.parse(payload.generated_at)) / 60000) : null;
-    let text = `${recent} destellos en los últimos ${MAX_AGE_MIN} min`;
+    let text = `${recent} ${recent === 1 ? "destello" : "destellos"} en los últimos ${MAX_AGE_MIN} min`;
     if (readAge != null) text += ` · lectura hace ${readAge} min`;
     if (readAge != null && readAge > 15) text += " (datos atrasados)";
     el.textContent = text + " · satélite GOES-19, precisión de varios km.";

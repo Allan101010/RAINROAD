@@ -1,5 +1,5 @@
 /* Ambiente animado de RainTrack CR: lluvia que rebota en el texto, sol, luna y nubes
-   según el clima actual. Se puede apagar con el botón ✨ (se recuerda la elección).
+   según el clima actual.
    Vista previa: añade ?ambiente=lluvia | tormenta (con relámpagos) | sol | nublado | noche | luna-llena a la dirección. */
 (function () {
   "use strict";

@@ -1,7 +1,7 @@
 {
   "name": "RainTrack CR",
   "short_name": "RainTrack",
-  "description": "Seguimiento de lluvia en Costa Rica: radar, estaciones del IMN, cámaras y pronóstico.",
+  "description": "Seguimiento de lluvia en Costa Rica: estaciones del IMN, rayos, temblores, cámaras y pronóstico.",
   "lang": "es-CR",
   "start_url": "./",
   "scope": "./",

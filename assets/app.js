@@ -4,8 +4,6 @@
 // CONFIGURACIÓN GENERAL
 // La última ubicación GPS se conserva localmente durante 30 minutos.
 // ------------------------------------------------------------
-const SOURCE_STORAGE_KEY = "raintrackcr_radar_source_v3"; // v3: la capa propia (RainTrack) es la principal por defecto
-const LIBREWXR_COLOR_STORAGE_KEY = "raintrackcr_librewxr_color_v1";
 const LOCATION_CACHE_KEY = "raintrackcr_current_location_v1";
 const LOCATION_CACHE_TTL_MS = 30 * 60 * 1000;
 const LOCATION_CACHE_MAX_STALE_MS = 24 * 60 * 60 * 1000;
@@ -18,8 +16,7 @@ let basemapMode = (() => { try { return localStorage.getItem(BASEMAP_STORAGE_KEY
 const MAP_STYLE = MAP_STYLES[basemapMode];
 let lastRouteDraw = null;
 
-// El mapa se limita a Costa Rica: permite acercar y alejar, pero no
-// navegar libremente por el resto del mundo.
+// El mapa se mueve libremente; estos límites sirven para encuadrar Costa Rica y validar puntos.
 const CR_BOUNDARY_URL = "https://geojson-maps.kyd.au/countries/10m/CRI.geojson";
 const CR_MAINLAND_BOUNDS = [[-85.98, 7.95], [-82.52, 11.25]];
 const CR_NAVIGATION_BOUNDS = [[-86.25, 7.65], [-82.25, 11.55]];
@@ -27,14 +24,10 @@ const CR_MASK_COLOR = "#dce4e7";
 const OPEN_METEO_FORECAST = "https://api.open-meteo.com/v1/forecast";
 const OPEN_METEO_GEOCODING = "https://geocoding-api.open-meteo.com/v1/search";
 
-// Ruta habitual: coordenadas de casa proporcionadas por el usuario.
-// El destino laboral se configura una sola vez y se guarda localmente.
-const ROUTE_HOME = {
-  name: "Casa · Santa Rosa de Poás",
-  lat: 10.102970,
-  lon: -84.264296,
-  detail: "Punto de origen guardado"
-};
+// Ruta habitual: el punto exacto de la casa y del trabajo se guardan solo en este dispositivo.
+// Mientras no se marque, se usa la zona aproximada (~1 km), la misma de la cámara de casa.
+const ROUTE_HOME_APPROX = { name: "Casa (zona aproximada)", lat: 10.10, lon: -84.26, detail: "Zona aproximada" };
+const ROUTE_HOME_STORAGE_KEY = "raintrackcr_saved_home_v1";
 const ROUTE_WORK_STORAGE_KEY = "raintrackcr_saved_work_v1";
 const OSRM_ROUTE_URL = "https://router.project-osrm.org/route/v1/driving";
 const ROUTE_WEATHER_SAMPLES_MAX = 8;
@@ -50,20 +43,6 @@ const ROUTE_LEVELS = [
   { key: "rain",     color: "#ef4444", label: "Lluvia" },
   { key: "storm",    color: "#a855f7", label: "Tormenta" }
 ];
-
-const RADAR_SOURCES = {
-  librewxr: {
-    type: "radar",
-    label: "LibreWXR",
-    metadataUrl: "https://api.librewxr.net/public/weather-maps.json",
-    fallbackHost: "https://api.librewxr.net",
-    maxZoom: 12,
-    color: 10,
-    smooth: 0,
-    snow: 0
-  }
-};
-const LIBREWXR_PALETTES = [1, 4, 8, 10, 14];
 
 // Imágenes oficiales publicadas por el portal satelital del IMN.
 // Se muestran como una vista flotante dentro del mismo mapa, no como
@@ -280,16 +259,6 @@ let mapReady = false;
 let homeMarker = null;
 let destinationMarker = null;
 
-let radarMetadata = null;
-let radarFrames = [];
-const savedRadarSource = localStorage.getItem(SOURCE_STORAGE_KEY);
-let radarSourceKey = "librewxr";
-// "raintrack" = capa propia de lluvia medida por las estaciones del IMN (ver ratelayer.js).
-let ownRainSelected = true;
-const savedLibrewxrColor = Number(localStorage.getItem(LIBREWXR_COLOR_STORAGE_KEY));
-let librewxrColorScheme = LIBREWXR_PALETTES.includes(savedLibrewxrColor) ? savedLibrewxrColor : 10;
-let radarFrameIndex = 0;
-let radarPlayTimer = null;
 let weatherRefreshTimer = null;
 let imnRefreshTimer = null;
 let cameraMarkers = [];
@@ -301,6 +270,13 @@ const dismissedCameraAlertIds = new Set();
 
 let routeMode = "saved";
 let routeWorkLocation = null;
+let routeHomeLocation = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("raintrackcr_saved_home_v1") || "null");
+    return saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)
+      ? { name: "Casa", lat: saved.lat, lon: saved.lon, detail: "Guardada en este dispositivo" } : null;
+  } catch (error) { return null; }
+})();
 let routeTemporaryDestination = null;
 let routePickMode = null;
 let routeStartMarker = null;
@@ -599,17 +575,11 @@ function initMap() {
       });
     }
 
-    loadRadarSource();
+    showOwnRainSource();
   });
 
-  map.on("zoomend", updateZoomHint);
   map.on("error", (event) => {
     console.warn("MapLibre:", event && event.error ? event.error : event);
-    if (event && event.sourceId === "raintrack-radar-source") {
-      $("radarStatus").textContent = "Error al cargar mosaicos";
-      $("radarStatus").className = "error-text";
-      $("radarTime").textContent = "Revisa tu conexión o la disponibilidad del proveedor del radar.";
-    }
   });
 
   map.on("click", (event) => {
@@ -619,7 +589,7 @@ function initMap() {
     const [east, north] = CR_NAVIGATION_BOUNDS[1];
     if (lng < west || lng > east || lat < south || lat > north) {
       const hint = $("routePickHint");
-      hint.firstChild.textContent = "Selecciona un punto dentro de Costa Rica. ";
+      hint.firstChild.textContent = "Ese punto está fuera de Costa Rica; toca otro. ";
       return;
     }
 
@@ -631,7 +601,9 @@ function initMap() {
     };
 
     resetRouteResult();
-    if (routePickMode === "work") {
+    if (routePickMode === "home") {
+      saveHomeRouteLocation(lat, lng);
+    } else if (routePickMode === "work") {
       saveWorkRouteDestination(selected);
       $("routeWorkSearchInput").value = selected.name;
     } else {
@@ -811,13 +783,11 @@ function cameraStatusForSite(siteSlug) {
 }
 
 function cameraAlertKey(item) {
-  const kind = item.alert_type === "station" ? "station" : "camera";
-  const id = item.station_id || item.id || item.site_slug || item.site_name || item.camera_name || "alert";
-  return kind + ":" + id;
+  return "station:" + item.id;
 }
 
 function stationShortName(item) {
-  return String(item.station_name || item.site_name || "Estación IMN").replace(/^Estación IMN\s*·\s*/, "");
+  return String(item.station_name || item.site_name || "Estación IMN").replace(/^Estación (IMN|UCR)\s*·\s*/, "");
 }
 
 // Estación más cálida y más fría del momento (solo lecturas recientes y plausibles).
@@ -838,13 +808,10 @@ function renderCameraAlerts() {
     : null;
   const fresh = generatedAt && !Number.isNaN(generatedAt.getTime())
     && (Date.now() - generatedAt.getTime()) <= 80 * 60 * 1000;
-  // La lluvia se informa solo con estaciones del IMN (mediciones); las cámaras no generan alertas.
-  const active = (fresh && cameraMonitorData && Array.isArray(cameraMonitorData.station_alerts)
-    ? cameraMonitorData.station_alerts.filter(item =>
-        item.rain_last_hour_mm > 0 &&
-        item.availability_status === "online"
-      )
-    : [])
+  // Salen de las mismas estaciones que pinta el mapa (con la última lectura de la tablet), la más intensa primero.
+  const active = (fresh && Array.isArray(cameraMonitorData.stations) ? cameraMonitorData.stations : [])
+    .filter(item => !item.dead && Number(item.rain_last_hour_mm) > 0 && item.availability_status === "online")
+    .sort((a, b) => Number(b.rain_last_hour_mm) - Number(a.rain_last_hour_mm))
     .filter(item => !dismissedCameraAlertIds.has(cameraAlertKey(item)));
 
   const extremes = $("tempToggle").checked ? computeTempExtremes() : null;
@@ -983,7 +950,8 @@ function freshStationRows() {
     const lat = Number(def ? def.lat : row.lat);
     const lon = Number(def ? def.lon : row.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-    const age = (Number(row.image_age_minutes) || 0) + sinceFile;
+    const read = Date.parse(row.image_timestamp || "");
+    const age = Number.isFinite(read) ? Math.max(0, (Date.now() - read) / 60000) : (Number(row.image_age_minutes) || 0) + sinceFile;
     if (age > 60) return;
     out.push({ row, lat, lon, age, mm: Number(row.rain_last_hour_mm) || 0 });
   });
@@ -1081,6 +1049,7 @@ const HOME_CAMERA_NO_OPINION = {
   low_quality: "imagen oscura o poco clara",
   lamp_on: "luz encendida",
   light_changing: "la cámara está ajustando el brillo",
+  light_flicker: "hay luces parpadeando",
   learning: "aprendiendo cómo se ve de noche",
   no_motion_data: "falta actualizar el programa de la tablet"
 };
@@ -1139,13 +1108,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
 document.addEventListener("raintrack:lightning", updateAmbientLocalRain);
 
+let monitorRetries = 0;
 async function loadCameraMonitoringData() {
   try {
     cameraMonitorData = await window.RainTrackDatos.newest("camaras", "camera-alerts.json?rt=" + Date.now());
     updateAmbientLocalRain();
     updateHomeCameraMarker();
     renderCameraAlerts();
-    if (mapReady && ownRainSelected) showOwnRainSource();
+    if (mapReady) showOwnRainSource();
     if (mapReady && ($("camerasToggle").checked || $("stationsToggle").checked || $("tempToggle").checked)) addCameraMarkers();
   } catch (error) {
     console.info("Monitor visual de cámaras pendiente:", error.message);
@@ -1153,9 +1123,11 @@ async function loadCameraMonitoringData() {
   }
   // Si lo que llegó es viejo (la red recién volvía y el Worker no respondió), se reintenta pronto.
   const age = cameraMonitorData && cameraMonitorData.generated_at ? (Date.now() - Date.parse(cameraMonitorData.generated_at)) / 60000 : Infinity;
-  if (age > 30 && !loadCameraMonitoringData.retrying) {
-    loadCameraMonitoringData.retrying = true;
-    setTimeout(() => { loadCameraMonitoringData.retrying = false; loadCameraMonitoringData(); }, 15000);
+  // Como mucho 3 veces: si la tablet está apagada no tiene sentido bajar el archivo cada 15 segundos.
+  if (age <= 30) monitorRetries = 0;
+  else if (monitorRetries < 3) {
+    monitorRetries += 1;
+    setTimeout(() => loadCameraMonitoringData(), 15000);
   }
 }
 
@@ -1295,12 +1267,12 @@ function addCameraMarkers() {
             ? "Las imágenes disponibles no se han actualizado recientemente."
             : status === "delayed"
               ? "Hay imágenes demoradas."
-              : "Imagen reciente. RainTrack no analiza la lluvia en las cámaras: consulta el radar y las estaciones del IMN.";
+              : "Imagen reciente. RainTrack no analiza la lluvia en las cámaras: consulta las estaciones del IMN.";
     const popupHtml = `<div class="camera-popup">
       <div class="camera-popup-summary">${cameraSummary.map(value => `<span>${escapeHtml(value)}</span>`).join("")}</div>
       <div class="camera-popup-status">${escapeHtml(summary)}</div>
       ${cameraRows ? `<div class="camera-popup-list">${cameraRows}</div>` : ""}
-      <small class="camera-popup-note">Las imágenes son evidencia visual, no una medición de lluvia. Contrasta siempre con radar y estaciones.</small>
+      <small class="camera-popup-note">Las imágenes son evidencia visual, no una medición de lluvia. Contrasta siempre con las estaciones.</small>
       <a class="camera-popup-site-link" href="${escapeHtml(safeHttpUrl(camera.url, "#"))}" target="_blank" rel="noopener">Abrir página del sitio ↗</a>
     </div>`;
     const marker = new maplibregl.Marker({ element, anchor: "center" })
@@ -1320,35 +1292,6 @@ function addCameraMarkers() {
     ? cameraMonitorData.stations
     : [];
   (showStations ? PUBLIC_STATIONS : []).forEach(station => {
-    const rowForDead = stationRows.find(item => item.id === station.id);
-    if (rowForDead && rowForDead.dead) return;
-    if (station.externalWidget) {
-      const element = document.createElement("button");
-      element.type = "button";
-      element.className = "camera-marker station-marker pending";
-      element.textContent = "🌡️";
-      element.setAttribute("aria-label", "Abrir panel meteorológico: " + station.name);
-      const popupHtml = `<div class="camera-popup">
-        <div class="camera-popup-status">Panel público enlazado desde Parapente Pura Vida. Referencia externa. Su última lectura es de noviembre de 2025 (la estación no transmite), por eso no se usa para la lluvia. Si vuelve a transmitir, RainTrack la incluirá solo con datos de menos de 60 min.</div>
-        <iframe class="weatherlink-frame" src="${escapeHtml(station.url)}" title="Condiciones actuales NEOJACO WeatherLink" loading="lazy" referrerpolicy="no-referrer"></iframe>
-        <div class="camera-popup-links">
-          <a class="camera-popup-link" href="${escapeHtml(station.url)}" target="_blank" rel="noopener">Abrir panel WeatherLink ↗</a>
-        </div>
-      </div>`;
-      const marker = new maplibregl.Marker({ element, anchor: "center" })
-        .setLngLat([station.lon, station.lat])
-        .addTo(map);
-      element.addEventListener("click", () => showMapDetail({
-        eyebrow: "PANEL METEOROLÓGICO EXTERNO",
-        title: station.name,
-        subtitle: station.zone + " · Ubicación de referencia de Jacó",
-        content: popupHtml,
-        markerElement: element
-      }));
-      cameraMarkers.push(marker);
-      return;
-    }
-
     const observation = stationRows.find(item => item.id === station.id);
     const availability = observation ? observation.availability_status : "not_available";
     const rainObserved = !!(observation && observation.rain_observed &&
@@ -1404,13 +1347,17 @@ function addCameraMarkers() {
       ? Math.max(0, Math.round((Date.now() - new Date(observation.image_timestamp).getTime()) / 60000))
       : null;
     const updatedAge = obsAgeMin == null ? "" : obsAgeMin < 90 ? ` (hace ${obsAgeMin} min)` : ` (hace ${Math.round(obsAgeMin / 60)} h)`;
-    const stationStatus = observation ? cameraAvailabilityText(availability) : "Esperando primera lectura";
+    const stationStatus = observation
+      ? ({ online: "Lectura reciente", delayed: "Lectura demorada", stale: "Sin actualización", offline: "Sin señal" })[availability] || "Sin datos"
+      : "Esperando primera lectura";
     const isUcr = !!(observation && observation.data_source === "ucr_cigefi_vantage");
     const fromUcr = !!(observation && String(observation.data_source || "").startsWith("ucr_"));
     const stationMessage = rainObserved
       ? (isUcr ? "La estación de la UCR registra lluvia en este momento." : "La estación registró precipitación en la última hora.")
+      : observation && noData && availability !== "stale"
+        ? "La estación no está enviando datos. Volverá sola cuando transmita de nuevo."
       : observation && availability === "stale"
-        ? "La tabla del IMN está desactualizada; no se usa para alertas actuales."
+        ? "La última lectura tiene más de una hora; no se usa para la lluvia actual."
         : fromUcr
           ? (isUcr ? "Lectura de la estación de la UCR (CIGEFI), actualizada cada 5 min; la lluvia es la intensidad actual." : "Registro por minuto de la estación de la UCR (CIGEFI); la lluvia es la suma de la última hora.")
         : observation && observation.data_source === "imn_html_table"
@@ -1424,7 +1371,7 @@ function addCameraMarkers() {
         <div class="station-metric"><span>Temperatura</span><strong>${escapeHtml(temperature)}</strong></div>
         <div class="station-metric"><span>Humedad</span><strong>${escapeHtml(humidity)}</strong></div>
         <div class="station-metric"><span>Viento</span><strong>${escapeHtml(wind)}</strong></div>
-        <div class="station-metric"><span>Ráfaga máxima</span><strong>${escapeHtml(windGust)}</strong></div>
+        <div class="station-metric"><span>Ráfaga máxima hoy</span><strong>${escapeHtml(windGust)}</strong></div>
         <div class="station-metric"><span>Dirección del viento</span><strong>${escapeHtml(windDirection)}</strong></div>
         <div class="station-metric"><span>Punto de rocío</span><strong>${escapeHtml(dewPoint)}</strong></div>
       </div>
@@ -1440,7 +1387,7 @@ function addCameraMarkers() {
     element.addEventListener("click", () => showMapDetail({
       eyebrow: "ESTACIÓN METEOROLÓGICA",
       title: station.name,
-      subtitle: station.zone + " · Fuente oficial IMN" + (station.coordinateNote ? " · " + station.coordinateNote : ""),
+      subtitle: station.zone + (String(station.id).startsWith("ucr-") ? " · Fuente UCR (CIGEFI)" : " · Fuente oficial IMN") + (station.coordinateNote ? " · " + station.coordinateNote : ""),
       content: popupHtml,
       markerElement: element
     }));
@@ -1482,15 +1429,6 @@ function setImnVisibility(visible) {
   if (visible) refreshImnImage();
 }
 
-function updateZoomHint() {
-  if (!map || !mapReady) return;
-  const config = RADAR_SOURCES[radarSourceKey];
-  const zoom = map.getZoom();
-  if (zoom > config.maxZoom + 0.2) {
-    $("mapStatusChip").textContent = "Zoom " + zoom.toFixed(1) + " · La fuente " + config.label + " no aporta más detalle nativo al acercar.";
-  }
-}
-
 function syncBasemapButton() {
   const b = $("basemapQuick");
   if (!b) return;
@@ -1512,226 +1450,47 @@ function applyBasemap(mode) {
   map.once("style.load", async () => {
     try { await addCostaRicaFocusMask(); } catch (error) { console.warn("Contorno de Costa Rica no disponible:", error); }
     if (lastRouteDraw) { try { drawRouteOnMap(lastRouteDraw.route, lastRouteDraw.origin, lastRouteDraw.destination, lastRouteDraw.levels || undefined); } catch (e) {} }
-    if (!ownRainSelected && radarFrames.length) showRadarFrame(radarFrameIndex);
   });
 }
 
-function removeRadarLayer() {
-  if (!mapReady) return;
-  if (map.getLayer("raintrack-radar-layer")) map.removeLayer("raintrack-radar-layer");
-  if (map.getSource("raintrack-radar-source")) map.removeSource("raintrack-radar-source");
-}
-
-function radarTileUrl(frame, metadata, config) {
-  const host = String(metadata.host || config.fallbackHost).replace(/\/$/, "");
-  const path = String(frame.path || "");
-  return host + path + "/256/{z}/{x}/{y}/" + librewxrColorScheme + "/" + config.smooth + "_" + config.snow + ".png";
-}
-
 function showOwnRainSource() {
-  stopRadarAnimation();
-  removeRadarLayer();
-  radarFrames = [];
-  $("frameSlider").disabled = true;
-  $("playRadar").disabled = true;
-  $("librewxrStyleControl").hidden = true;
-  $("radarLegend").hidden = true;
   const gen = cameraMonitorData && cameraMonitorData.generated_at ? new Date(cameraMonitorData.generated_at) : null;
   const when = gen && !Number.isNaN(gen.getTime())
     ? gen.toLocaleTimeString("es-CR", { hour: "numeric", minute: "2-digit" }) : "esperando datos";
-  $("radarStatus").textContent = "🌧️ Lluvia medida · IMN";
+  $("radarStatus").textContent = "🌧️ Lluvia medida · IMN y UCR";
   $("radarStatus").className = "radar-title";
   const genAge = gen && !Number.isNaN(gen.getTime()) ? Math.max(0, Math.round((Date.now() - gen.getTime()) / 60000)) : null;
-  $("radarTime").textContent = "Estaciones del IMN · lectura de las " + when + (genAge == null ? "" : " (hace " + genAge + " min)");
-  $("frameLabel").textContent = "--";
-  $("mapToolbar").classList.add("own-rain-mode");
+  $("radarTime").textContent = "Lectura de las " + when + (genAge == null ? "" : " (hace " + (genAge >= 90 ? Math.round(genAge / 60) + " h" : genAge + " min") + ")");
   if (window.RainTrackOwnRain) { window.RainTrackOwnRain.rebuild(); window.RainTrackOwnRain.sync(); }
   const storms = window.RainTrackOwnRain ? window.RainTrackOwnRain.stormCount() : 0;
   const cellsNow = window.RainTrackOwnRain ? window.RainTrackOwnRain.cellCount() : 0;
+  const ageText = genAge == null ? "" : genAge >= 90 ? Math.round(genAge / 60) + " h" : genAge + " min";
   const stats = $("ownRainStats");
   stats.hidden = false;
   stats.innerHTML =
     `<span class="orc ${cellsNow ? "on" : ""}"><b>${cellsNow}</b> ${cellsNow === 1 ? "estación con lluvia" : "estaciones con lluvia"}</span>` +
     `<span class="orc ${storms ? "storm" : ""}"><b>${storms}</b> ${storms === 1 ? "tormenta" : "tormentas"}</span>` +
-    (window.RainTrackOwnRain && window.RainTrackOwnRain.homeRain() ? `<span class="orc on">📷 Lluvia en casa (estimada)</span>` : "") +
-    `<span class="orc hint">Estaciones midiendo · 📷 casa estimada</span>`;
-  $("mapStatusChip").textContent = storms
-    ? "⛈️ " + storms + (storms === 1 ? " zona con tormenta" : " zonas con tormenta") + " · lluvia intensa medida"
-    : cellsNow ? "🌧️ Lluvia medida en " + cellsNow + (cellsNow === 1 ? " estación" : " estaciones") : "☀️ Sin lluvia medida ahora · estaciones IMN";
+    (window.RainTrackOwnRain && window.RainTrackOwnRain.homeRain() ? `<span class="orc on">📷 Lluvia en casa (estimada)</span>` : "");
   const stale = genAge != null && genAge > 30;
   $("radarTime").classList.toggle("warn", stale);
+  if (routePickMode || routeIsVisible) return; // ese aviso lo está usando la ruta
+  $("mapStatusChip").textContent = storms
+    ? "⛈️ " + storms + (storms === 1 ? " zona con tormenta" : " zonas con tormenta") + " · lluvia intensa medida"
+    : cellsNow ? "🌧️ Lluvia medida en " + cellsNow + (cellsNow === 1 ? " estación" : " estaciones") : "Sin lluvia medida ahora";
   if (stale && !cellsNow && !storms) {
-    $("mapStatusChip").textContent = "⏳ Datos de hace " + (genAge >= 90 ? Math.round(genAge / 60) + " h" : genAge + " min") + " · pueden estar desactualizados";
+    $("mapStatusChip").textContent = "⏳ Datos de hace " + ageText + " · pueden estar desactualizados";
   }
 }
 
-async function loadRadarSource() {
-  if (!mapReady) return;
-  stopRadarAnimation();
-
-  if ($("radarSource").value === "raintrack") {
-    localStorage.setItem(SOURCE_STORAGE_KEY, "raintrack");
-    ownRainSelected = true;
-    showOwnRainSource();
-    return;
+// Botón "Actualizar lluvia": pide lecturas nuevas (antes solo volvía a dibujar las que ya tenía).
+async function refreshRain() {
+  const button = $("radarSourceRefresh");
+  button.disabled = true;
+  button.textContent = "Actualizando…";
+  try { await window.loadCameraMonitoringData(); } finally {
+    button.disabled = false;
+    button.textContent = "↻ Actualizar lluvia";
   }
-  ownRainSelected = false;
-  $("mapToolbar").classList.remove("own-rain-mode");
-  $("ownRainStats").hidden = true;
-  if (window.RainTrackOwnRain) window.RainTrackOwnRain.sync();
-
-  const selectedSource = $("radarSource").value;
-  radarSourceKey = RADAR_SOURCES[selectedSource] ? selectedSource : "librewxr";
-  $("radarSource").value = radarSourceKey;
-  localStorage.setItem(SOURCE_STORAGE_KEY, radarSourceKey);
-
-  const config = RADAR_SOURCES[radarSourceKey];
-  $("librewxrStyleControl").hidden = radarSourceKey !== "librewxr";
-  $("librewxrColorScheme").value = String(librewxrColorScheme);
-  $("radarStatus").textContent = "Consultando " + config.label + "…";
-  $("radarStatus").className = "loading";
-  $("radarTime").textContent = "Obteniendo imágenes recientes";
-  $("mapStatusChip").textContent = "Consultando fuente meteorológica…";
-  removeRadarLayer();
-
-  try {
-    $("radarLegend").hidden = false;
-
-    const metadata = await fetchJson(config.metadataUrl);
-    const past = Array.isArray(metadata.radar?.past) ? metadata.radar.past : [];
-    // RainViewer mantiene únicamente imágenes observadas; LibreWXR también puede aportar nowcast.
-    const future = radarSourceKey === "librewxr" && Array.isArray(metadata.radar?.nowcast)
-      ? metadata.radar.nowcast : [];
-
-    if (!past.length) throw new Error("La fuente no devolvió imágenes disponibles.");
-
-    radarMetadata = metadata;
-    radarFrames = [
-      ...past.map(frame => ({ ...frame, frameType: "observed" })),
-      ...future.map(frame => ({ ...frame, frameType: "forecast" }))
-    ];
-
-    radarFrameIndex = past.length - 1;
-    $("frameSlider").disabled = radarFrames.length <= 1;
-    $("frameSlider").min = "0";
-    $("frameSlider").max = String(Math.max(0, radarFrames.length - 1));
-    $("frameSlider").value = String(radarFrameIndex);
-    $("playRadar").disabled = radarFrames.length <= 1;
-    showRadarFrame(radarFrameIndex);
-
-    const lastObserved = past[past.length - 1];
-    $("radarStatus").textContent = "Catálogo de imágenes recibido · " + config.label;
-    $("radarStatus").className = "muted";
-    $("radarTime").textContent = "Último mosaico publicado: " + formatClockFromTimestamp(lastObserved.time);
-
-    $("mapStatusChip").textContent = "LibreWXR · precipitación global estimada por satélite";
-    $("radarSourceNote").innerHTML =
-      'En Costa Rica, LibreWXR utiliza principalmente NOAA RRQPE, una <strong>estimación satelital infrarroja de precipitación</strong>, no una medición directa de radar terrestre. Tiene una cadencia aproximada de 10 minutos y una latencia mediana cercana a 17 minutos; puede subestimar lluvias cálidas o estratiformes. Su cobertura geográfica es más amplia, pero debe contrastarse con estaciones y avisos oficiales. Fuente: <a href="https://librewxr.net/" target="_blank" rel="noopener">LibreWXR</a>.';
-
-    updateZoomHint();
-  } catch (error) {
-    console.error("Error al cargar fuente de precipitación:", error);
-    removeRadarLayer();
-    $("radarStatus").textContent = "Fuente no disponible";
-    $("radarStatus").className = "error-text";
-    $("radarTime").textContent = error && error.message
-      ? error.message
-      : "No se pudo obtener una imagen reciente.";
-    $("mapStatusChip").textContent = "El mapa base sigue funcionando; la capa de precipitación no está disponible.";
-    $("radarSourceNote").textContent = error && error.message
-      ? error.message + " Revisa la clave, los permisos, el límite de solicitudes o la disponibilidad del proveedor."
-      : "La fuente no respondió o no tiene mosaicos disponibles. La capa base del mapa sigue funcionando.";
-    $("frameLabel").textContent = "--";
-    $("frameSlider").disabled = true;
-    $("playRadar").disabled = true;
-  }
-}
-
-function showRadarFrame(index) {
-  if (!mapReady || !radarMetadata || !radarFrames.length) return;
-  const safeIndex = Math.max(0, Math.min(Number(index), radarFrames.length - 1));
-  radarFrameIndex = safeIndex;
-  const frame = radarFrames[safeIndex];
-  const config = RADAR_SOURCES[radarSourceKey];
-
-  removeRadarLayer();
-
-  const tileUrl = radarTileUrl(frame, radarMetadata, config);
-  map.addSource("raintrack-radar-source", {
-    type: "raster",
-    tiles: [tileUrl],
-    tileSize: 256,
-    minzoom: 0,
-    maxzoom: config.maxZoom,
-    attribution: ({
-      librewxr: "Precipitation data: LibreWXR / NOAA RRQPE"
-    })[radarSourceKey] || "Precipitation data"
-  });
-
-  const firstSymbol = map.getStyle().layers.find(layer => layer.type === "symbol");
-  const layerDefinition = {
-    id: "raintrack-radar-layer",
-    type: "raster",
-    source: "raintrack-radar-source",
-    paint: {
-      "raster-opacity": 0.76,
-      "raster-fade-duration": 0,
-      "raster-resampling": "nearest"
-    }
-  };
-
-  if (firstSymbol) map.addLayer(layerDefinition, firstSymbol.id);
-  else map.addLayer(layerDefinition);
-
-  // Si hay una ruta solicitada, mantenerla visible por encima de la capa de radar.
-  if (routeIsVisible) {
-    if (firstSymbol) {
-      if (map.getLayer("raintrack-route-casing")) map.moveLayer("raintrack-route-casing", firstSymbol.id);
-      if (map.getLayer("raintrack-route-line")) map.moveLayer("raintrack-route-line", firstSymbol.id);
-    } else {
-      if (map.getLayer("raintrack-route-casing")) map.moveLayer("raintrack-route-casing");
-      if (map.getLayer("raintrack-route-line")) map.moveLayer("raintrack-route-line");
-    }
-  }
-
-  $("frameSlider").value = String(safeIndex);
-  const latestObserved = radarFrames.filter(item => item.frameType === "observed").slice(-1)[0];
-  if (frame.frameType === "forecast" && latestObserved) {
-    const minutes = Math.max(0, Math.round((frame.time - latestObserved.time) / 60));
-    $("frameLabel").textContent = "Proyección +" + minutes + " min";
-    $("radarTime").textContent = "Proyección experimental · +" + minutes + " minutos";
-  } else if (frame.frameType === "forecast") {
-    const firstFrameTime = radarFrames[0] ? radarFrames[0].time : frame.time;
-    const hours = Math.max(0, Math.round((frame.time - firstFrameTime) / 3600));
-    $("frameLabel").textContent = hours === 0 ? "Pronóstico actual" : "Pronóstico +" + hours + " h";
-    $("radarTime").textContent = "Pronóstico · " + formatClockFromTimestamp(frame.time);
-  } else {
-    $("frameLabel").textContent = formatClockFromTimestamp(frame.time);
-    $("radarTime").textContent = "Imagen correspondiente a las " + formatClockFromTimestamp(frame.time);
-  }
-}
-
-function stopRadarAnimation() {
-  if (radarPlayTimer) {
-    clearInterval(radarPlayTimer);
-    radarPlayTimer = null;
-  }
-  const button = $("playRadar");
-  if (button) button.textContent = "▶ Reproducir";
-}
-
-function toggleRadarAnimation() {
-  if (radarPlayTimer) {
-    stopRadarAnimation();
-    return;
-  }
-  if (radarFrames.length < 2) return;
-  $("playRadar").textContent = "Ⅱ Pausar";
-  radarPlayTimer = setInterval(() => {
-    let next = radarFrameIndex + 1;
-    if (next >= radarFrames.length) next = 0;
-    showRadarFrame(next);
-  }, 750);
 }
 
 // ------------------------------------------------------------
@@ -1854,6 +1613,7 @@ function syncRouteChips() {
 function updateSavedWorkStatus() {
   const status = $("savedWorkStatus");
   if (!status) return;
+  $("savedHomeStatus").innerHTML = `<span class="route-place-name">🏠 <b>Casa</b>${routeHomeLocation ? "" : " · zona aproximada"}</span><button class="route-link" type="button" data-act="mark-home">${routeHomeLocation ? "Cambiar" : "Marcar en el mapa"}</button>`;
   if (routeWorkLocation) {
     status.innerHTML = `<span class="route-place-name">💼 <b>${escapeHtml(routeWorkLocation.name)}</b></span><button class="route-link" type="button" data-act="change-work">${routeWorkEditing ? "Listo" : "Cambiar"}</button>`;
   } else {
@@ -1877,13 +1637,21 @@ function saveWorkRouteDestination(location) {
   $("mapStatusChip").textContent = "Trabajo guardado · " + routeWorkLocation.name;
 }
 
+function saveHomeRouteLocation(lat, lon) {
+  routeHomeLocation = { name: "Casa", lat, lon, detail: "Guardada en este dispositivo" };
+  try { localStorage.setItem(ROUTE_HOME_STORAGE_KEY, JSON.stringify({ lat, lon })); } catch (e) {}
+  resetRouteResult();
+  updateSavedWorkStatus();
+  $("mapStatusChip").textContent = "Casa guardada en este dispositivo";
+}
+
 function beginRouteMapPick(mode) {
   routePickMode = mode;
   $("routePickHint").hidden = false;
   $("routePickHint").innerHTML = `Toca el punto en el mapa (acércalo para más precisión).<br><button class="btn ghost small-btn" id="routePickCancel" type="button" style="margin-top:7px">Cancelar</button>`;
   $("routePickCancel").addEventListener("click", cancelRouteMapPick);
   if (mapReady) map.getCanvas().style.cursor = "crosshair";
-  $("mapStatusChip").textContent = mode === "work"
+  $("mapStatusChip").textContent = mode === "home" ? "Toca en el mapa tu casa" : mode === "work"
     ? "Toca en el mapa dónde trabajas"
     : "Toca en el mapa tu destino";
   $("routePanel").hidden = false;
@@ -1960,8 +1728,9 @@ function clearRouteLayers() {
 function removeRoute() {
   resetRouteResult();
   lastRouteDraw = null;
-  if (mapReady) showCostaRicaOverview(true);
-  $("mapStatusChip").textContent = "🇨🇷 Costa Rica · Mapa normal";
+  if (mapReady) { showCostaRicaOverview(true); showOwnRainSource(); }
+  $("mapLocationChip").textContent = destinationLocation ? "📍 " + destinationLocation.name
+    : homeLocation ? "📍 Mi ubicación actual" : "🇨🇷 Costa Rica";
 }
 
 function routeDistanceKm(a, b) {
@@ -2310,12 +2079,12 @@ async function analyzeRoute() {
         throw new Error("Primero indica dónde trabajas: búscalo o márcalo en el mapa.");
       }
       if (routeDirection === "outbound") {
-        origin = ROUTE_HOME;
+        origin = routeHomeLocation || ROUTE_HOME_APPROX;
         destination = routeWorkLocation;
         directionLabel = "Ida";
       } else {
         origin = routeWorkLocation;
-        destination = ROUTE_HOME;
+        destination = routeHomeLocation || ROUTE_HOME_APPROX;
         directionLabel = "Regreso";
       }
     } else {
@@ -2527,6 +2296,11 @@ function getNext24Hours(data) {
   return result;
 }
 
+function previousHour(iso) {
+  const match = String(iso).match(/^(.*T)(\d{2})(:\d{2}.*)$/);
+  return match ? match[1] + String((Number(match[2]) + 23) % 24).padStart(2, "0") + match[3] : iso;
+}
+
 function buildRainWindows(hours) {
   const windows = [];
   let active = [];
@@ -2563,7 +2337,7 @@ function renderForecast(location, data) {
     summary.innerHTML = `
       <div class="summary-title">Lluvia prevista en ${escapeHtml(location.name)}</div>
       <p class="summary-line">🌤️ No se observa una señal importante de precipitación en las próximas 24 horas.</p>
-      <p class="tiny">La probabilidad máxima indicada por el modelo es ${maxProb}% . Esto no garantiza que no pueda presentarse lluvia localizada.</p>
+      <p class="tiny">La probabilidad máxima indicada por el modelo es ${maxProb} %. Esto no garantiza que no pueda presentarse lluvia localizada.</p>
     `;
   } else {
     const windowMarkup = windows.map(windowHours => {
@@ -2571,9 +2345,8 @@ function renderForecast(location, data) {
       const last = windowHours[windowHours.length - 1];
       const maxProb = Math.max(...windowHours.map(hour => hour.probability));
       const totalMm = windowHours.reduce((sum, hour) => sum + hour.precipitation, 0);
-      const timeRange = windowHours.length === 1
-        ? formatLocalHour(first.time)
-        : formatLocalHour(first.time) + " – " + formatLocalHour(last.time);
+      // La lluvia de cada marca cayó en la hora anterior: la de las 3:00 es de 2:00 a 3:00.
+      const timeRange = formatLocalHour(previousHour(first.time)) + " – " + formatLocalHour(last.time);
       return `<div class="rain-window"><strong>${escapeHtml(timeRange)}</strong><span>${maxProb}% de probabilidad máxima · ${formatMillimeters(totalMm)} mm estimados en el intervalo</span></div>`;
     }).join("");
 
@@ -2629,50 +2402,18 @@ function updateSunBar(sunrise, sunset, daylight, nowIso, utcOffsetSeconds) {
 }
 setInterval(paintSunBar, 60 * 1000);
 
-function renderSolarCard(containerId, location, data, isHome) {
-  const container = $(containerId);
+function renderSunBar(data) {
   const daily = data.daily;
-  const sunrise = daily.sunrise?.[0];
-  const sunset = daily.sunset?.[0];
-  const daylight = daily.daylight_duration?.[0];
-
-  if (!sunrise || !sunset) {
-    container.innerHTML = `<div class="solar-place">${escapeHtml(location.name)}</div><p class="subtitle">No se pudieron obtener los horarios solares.</p>`;
-    return;
-  }
-
-  if (isHome) updateSunBar(sunrise, sunset, daylight, data.current && data.current.time, data.utc_offset_seconds);
-
-  container.innerHTML = `
-    <div class="solar-place">${escapeHtml(isHome ? "Mi ubicación actual" : location.name)}</div>
-    <p class="tiny">Horarios calculados para hoy en la zona horaria de la localidad.</p>
-    <div class="solar-times">
-      <div class="solar-time">
-        <div class="symbol">🌄</div>
-        <strong>${escapeHtml(formatLocalHour(sunrise))}</strong>
-        <span>Amanecer</span>
-      </div>
-      <div class="solar-time">
-        <div class="symbol">🌇</div>
-        <strong>${escapeHtml(formatLocalHour(sunset))}</strong>
-        <span>Atardecer</span>
-      </div>
-    </div>
-    <div class="day-length">☀️ Duración del día: <strong>${escapeHtml(formatDayLength(daylight))}</strong></div>
-  `;
+  updateSunBar(daily.sunrise?.[0], daily.sunset?.[0], daily.daylight_duration?.[0],
+    data.current && data.current.time, data.utc_offset_seconds);
 }
 
 async function loadWeatherForLocation(location, type) {
   const isHome = type === "home";
   const cardId = isHome ? "homeWeatherCard" : "destinationWeatherCard";
-  const solarId = isHome ? "homeSolarCard" : "destinationSolarCard";
-  if (!isHome) {
-    $(cardId).hidden = false;
-    $(solarId).hidden = false;
-  }
+  if (!isHome) $(cardId).hidden = false;
 
   $(cardId).innerHTML = `<div class="place-name">${escapeHtml(isHome ? "Mi ubicación actual" : location.name)}</div><p class="subtitle loading">Consultando condiciones meteorológicas…</p>`;
-  $(solarId).innerHTML = `<div class="solar-place">${escapeHtml(isHome ? "Mi ubicación actual" : location.name)}</div><p class="subtitle loading">Calculando amanecer y atardecer…</p>`;
 
   try {
     const data = await getWeatherData(location);
@@ -2683,7 +2424,7 @@ async function loadWeatherForLocation(location, type) {
     }
 
     renderWeatherCard(cardId, location, data, isHome);
-    renderSolarCard(solarId, location, data, isHome);
+    if (isHome) renderSunBar(data);
     if (isHome && window.RainTrackAmbient) {
       window.RainTrackAmbient.setWeather(data.current);
       updateAmbientLocalRain();
@@ -2698,7 +2439,6 @@ async function loadWeatherForLocation(location, type) {
   } catch (error) {
     console.error("Error meteorológico:", error);
     $(cardId).innerHTML = `<div class="place-name">${escapeHtml(isHome ? "Mi ubicación actual" : location.name)}</div><p class="subtitle error-text">No se pudieron consultar los datos meteorológicos. Inténtalo de nuevo.</p>`;
-    $(solarId).innerHTML = `<div class="solar-place">${escapeHtml(isHome ? "Mi ubicación actual" : location.name)}</div><p class="subtitle error-text">No se pudieron calcular los horarios solares.</p>`;
     setSystemStatus("Error al consultar el pronóstico", "error");
   }
 }
@@ -2708,9 +2448,7 @@ function returnToHome() {
   $("conditionsSection").hidden = true;
   destinationWeatherData = null;
   $("destinationWeatherCard").innerHTML = '<div class="place-name">Destino seleccionado</div><p class="subtitle">Busca una localidad para consultar si se estima lluvia en ese lugar.</p>';
-  $("destinationSolarCard").innerHTML = '<div class="solar-place">Destino seleccionado</div><p class="subtitle">Busca una localidad para conocer su amanecer y atardecer.</p>';
   $("destinationWeatherCard").hidden = true;
-  $("destinationSolarCard").hidden = true;
 
   if (homeLocation) {
     $("mapLocationChip").textContent = "📍 Mi ubicación actual";
@@ -2862,7 +2600,6 @@ function showLocationError(error, keepExistingLocation = false) {
   $("heroFeel").textContent = "Activa el GPS";
   $("weatherHero").classList.remove("is-loading");
   $("homeWeatherCard").innerHTML = '<div class="place-name">Mi ubicación actual</div><p class="subtitle error-text">No se pudo obtener la ubicación GPS. Inténtalo nuevamente.</p>';
-  $("homeSolarCard").innerHTML = '<div class="solar-place">Mi ubicación actual</div><p class="subtitle error-text">Se necesita la ubicación GPS para calcular el amanecer y el atardecer.</p>';
   $("mapLocationChip").textContent = "🇨🇷 Costa Rica · Ubicación pendiente";
   $("forecastTitle").textContent = "⏱️ Pronóstico por hora";
   $("rainSummary").innerHTML = '<div class="summary-title">Resumen de lluvia</div><p class="summary-line muted">Permite el acceso al GPS o busca un destino para consultar el pronóstico.</p>';
@@ -2932,9 +2669,7 @@ function requestCurrentLocation(preserveDestination = false, automatic = false) 
         $("conditionsSection").hidden = true;
         destinationWeatherData = null;
         $("destinationWeatherCard").innerHTML = '<div class="place-name">Destino seleccionado</div><p class="subtitle">Busca una localidad para consultar si se estima lluvia en ese lugar.</p>';
-        $("destinationSolarCard").innerHTML = '<div class="solar-place">Destino seleccionado</div><p class="subtitle">Busca una localidad para conocer su amanecer y atardecer.</p>';
   $("destinationWeatherCard").hidden = true;
-  $("destinationSolarCard").hidden = true;
       }
 
       $("homeLocationDescription").textContent = accuracy
@@ -3094,6 +2829,9 @@ $("routeDepartChips").addEventListener("click", event => {
   syncRouteChips();
   resetRouteResult();
 });
+$("savedHomeStatus").addEventListener("click", event => {
+  if (event.target.closest("[data-act='mark-home']")) beginRouteMapPick("home");
+});
 $("savedWorkStatus").addEventListener("click", event => {
   if (!event.target.closest("[data-act='change-work']")) return;
   routeWorkEditing = !routeWorkEditing;
@@ -3129,24 +2867,12 @@ function setupCollapsible(buttonId, panelId, storageKey) {
 setupCollapsible("searchToggle", "searchPanel", "raintrackcr_section_search_v1");
 setupCollapsible("conditionsToggle", "conditionsPanel", "raintrackcr_section_conditions_v1");
 setupCollapsible("forecastToggle", "forecastPanel", "raintrackcr_section_forecast_v1");
-setupCollapsible("solarToggle", "solarPanel", "raintrackcr_section_solar_v1");
 setupCollapsible("quakeSectionToggle", "quakePanel", "raintrackcr_section_quakes_v1");
 
-$("radarSource").value = "raintrack";
-$("librewxrColorScheme").value = String(librewxrColorScheme);
-$("radarSource").addEventListener("change", loadRadarSource);
 $("mapShell").classList.toggle("map-dark", basemapMode === "dark");
 syncBasemapButton();
 $("basemapQuick").addEventListener("click", () => applyBasemap(basemapMode === "dark" ? "light" : "dark"));
-$("librewxrColorScheme").addEventListener("change", event => {
-  const nextColor = Number(event.target.value);
-  librewxrColorScheme = LIBREWXR_PALETTES.includes(nextColor) ? nextColor : 10;
-  localStorage.setItem(LIBREWXR_COLOR_STORAGE_KEY, String(librewxrColorScheme));
-  loadRadarSource();
-});
-$("radarSourceRefresh").addEventListener("click", loadRadarSource);
-$("frameSlider").addEventListener("input", event => showRadarFrame(Number(event.target.value)));
-$("playRadar").addEventListener("click", toggleRadarAnimation);
+$("radarSourceRefresh").addEventListener("click", refreshRain);
 
 function setMapFocusMode(enabled) {
   document.body.classList.toggle("map-focus", enabled);
@@ -3178,9 +2904,8 @@ function startAutomaticUpdates() {
   weatherRefreshTimer = setInterval(refreshWeatherData, 15 * 60 * 1000);
   loadCameraMonitoringData();
   if (cameraMonitorTimer) clearInterval(cameraMonitorTimer);
-  cameraMonitorTimer = setInterval(loadCameraMonitoringData, 2 * 60 * 1000);
-  // Solo LibreWXR se actualiza automáticamente; los proveedores con KEY
-  // quedan bajo actualización manual para no consumir cuota por mosaicos.
+  // (con flecha: así usa la versión de live.js, que vuelve a aplicar enseguida las lecturas de la tablet)
+  cameraMonitorTimer = setInterval(() => loadCameraMonitoringData(), 2 * 60 * 1000);
   if (imnRefreshTimer) clearInterval(imnRefreshTimer);
   imnRefreshTimer = setInterval(() => {
     if ($('imnMapToggle') && $('imnMapToggle').checked) refreshImnImage();
@@ -3190,7 +2915,6 @@ function startAutomaticUpdates() {
 // ------------------------------------------------------------
 // INICIO
 // ------------------------------------------------------------
-if ($("radarSource")) $("radarSource").value = ownRainSelected ? "raintrack" : radarSourceKey;
 initMap();
 const restoredLocation = restoreSavedCurrentLocation();
 if (!restoredLocation) {

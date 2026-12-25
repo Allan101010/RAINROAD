@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="RainTrack CR: radar y pronóstico de lluvia para Costa Rica.">
+  <meta name="description" content="RainTrack CR: lluvia medida y pronóstico para Costa Rica.">
   <title>RainTrack CR</title>
 
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0f172a">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="assets/styles.css?v=1.9.7">
+  <link rel="stylesheet" href="assets/styles.css?v=1.9.8">
 </head>
 
 <body>
   <header class="topbar">
-    <div class="brand">🌧️ RainTrack <span>CR</span> <small class="version-tag">v1.9.7</small> <button class="ambient-toggle" id="basemapQuick" type="button" title="Cambiar fondo del mapa" aria-label="Cambiar fondo del mapa">🌙</button></div>
+    <div class="brand">🌧️ RainTrack <span>CR</span> <small class="version-tag">v1.9.8</small> <button class="ambient-toggle" id="basemapQuick" type="button" title="Cambiar fondo del mapa" aria-label="Cambiar fondo del mapa">🌙</button></div>
     <div class="system-status" id="systemStatus"><span class="status-dot"></span><span class="status-text">Iniciando sistema</span></div>
   </header>
 
@@ -47,9 +47,9 @@
     <section class="section" id="precipitationSection">
 
       <div class="map-shell" id="mapShell">
-        <div id="map" aria-label="Mapa de precipitaciones de Costa Rica"></div>
+        <div id="map" aria-label="Mapa de lluvia de Costa Rica"></div>
         <div class="map-chip" id="mapLocationChip">🇨🇷 Costa Rica</div>
-        <div class="map-status-chip" id="mapStatusChip">Preparando mapa meteorológico…</div>
+        <div class="map-status-chip" id="mapStatusChip">Preparando mapa…</div>
 
         <div class="map-top-actions">
           <button class="map-expand-toggle" id="mapExpandToggle" type="button" aria-pressed="false" aria-label="Ampliar mapa a pantalla completa">⛶ Ampliar mapa</button>
@@ -60,20 +60,7 @@
               <strong>Capas meteorológicas</strong>
               <button class="map-layer-close" id="layersClose" type="button" aria-label="Cerrar capas del mapa">Cerrar ×</button>
             </div>
-            <select class="source-select" id="radarSource" hidden>
-              <option value="raintrack">RainTrack · lluvia medida por estaciones del IMN (principal)</option>
-            </select>
-            <p class="layer-hint">Lluvia animada solo donde una estación del IMN midió lluvia en la última hora (y 10 km alrededor de la casa si su cámara ve lluvia, como estimación); no inventa datos entre estaciones. Si una estación mide lluvia intensa (8 mm/h o más) se dibuja como tormenta, con relámpagos estimados por esa intensidad (el IMN no publica rayos con ubicación).</p>
-            <div id="librewxrStyleControl" hidden>
-              <label for="librewxrColorScheme">Estilo visual del radar LibreWXR</label>
-              <select class="source-select" id="librewxrColorScheme">
-                <option value="10">Viper HD · actual</option>
-                <option value="14">Windy</option>
-                <option value="4">The Weather Channel</option>
-                <option value="1">RainViewer Original</option>
-                <option value="8">Dark Sky</option>
-              </select>
-            </div>
+            <p class="layer-hint">La lluvia animada sale de estaciones que midieron lluvia en la última hora, y de la cámara de la casa como estimación (hasta 10 km). Desde 8 mm en una hora se dibuja como tormenta, con relámpagos decorativos: los rayos reales son los del satélite, más abajo.</p>
             <button class="btn secondary small-btn" id="radarSourceRefresh" type="button" style="width:100%;margin:9px 0">↻ Actualizar lluvia</button>
             <div class="layer-group">
               <div class="layer-group-title">🛰️ Imágenes oficiales del IMN</div>
@@ -90,13 +77,13 @@
             <div class="layer-group">
               <div class="layer-group-title">📍 Puntos en el mapa</div>
               <label class="layer-check"><input id="camerasToggle" type="checkbox"> <span class="layer-label"><strong>📷 Cámaras</strong><small>Públicas y de volcanes · muestran si están en línea</small></span></label>
-              <label class="layer-check"><input id="stationsToggle" type="checkbox"> <span class="layer-label"><strong>🌡️ Estaciones meteorológicas</strong><small>132 estaciones IMN + 1 panel WeatherLink · miden la lluvia</small></span></label>
+              <label class="layer-check"><input id="stationsToggle" type="checkbox"> <span class="layer-label"><strong>🌡️ Estaciones meteorológicas</strong><small>132 del IMN y 4 de la UCR · miden la lluvia · ✖ sin datos recientes</small></span></label>
               <label class="layer-check"><input id="aircraftToggle" type="checkbox"> <span class="layer-label"><strong>✈️ Aviones en vivo</strong><small>Con aeropuertos · toca uno para ver su foto</small></span></label>
               <p class="layer-hint" id="aircraftInfo">Apagado. Se piden aviones solo mientras esta capa está encendida.</p>
               <p class="layer-hint"><strong>⚡ Rayos reales</strong> · <span id="lightningInfo">Rayos del satélite GOES-19 (NOAA). Cargando…</span></p>
               <label class="layer-check"><input id="tempToggle" type="checkbox"> <span class="layer-label"><strong>🌡️ Temperatura actual</strong><small>Grados medidos por las estaciones del IMN, con color por rango</small></span></label>
               <div class="temp-legend" aria-hidden="true"><span style="background:#2563eb">&lt;16°</span><span style="background:#0891b2">16</span><span style="background:#16a34a">20</span><span style="background:#ca8a04">24</span><span style="background:#ea580c">28</span><span style="background:#dc2626">32°+</span></div>
-              <p class="layer-hint">Se revisan cada 10 minutos. La lluvia se informa con las estaciones, que la miden; las cámaras públicas solo indican su estado (la cámara de la casa da una estimación experimental de lluvia). Las imágenes oscuras, demoradas o sin detalle se marcan como no legibles y no generan alertas. Algunas cámaras (SkylineWebcams, Aeropuerto de Cóbano) abren el video en su página original.</p>
+              <p class="layer-hint">Se revisan cada 10 minutos. Las cámaras públicas solo indican su estado, no detectan lluvia. Las imágenes oscuras, demoradas o sin detalle se marcan como no legibles y no generan alertas. Algunas cámaras (SkylineWebcams, Aeropuerto de Cóbano) abren el video en su página original.</p>
             </div>
           </div>
           </div>
@@ -133,8 +120,8 @@
       <div class="map-toolbar" id="mapToolbar">
         <div class="radar-toolbar-top">
           <div class="radar-heading">
-            <div id="radarStatus" class="radar-title loading">Consultando capa meteorológica…</div>
-            <div id="radarTime" class="radar-time">Esperando imagen meteorológica</div>
+            <div id="radarStatus" class="radar-title loading">Consultando estaciones…</div>
+            <div id="radarTime" class="radar-time">Esperando lecturas</div>
           </div>
           <div class="radar-actions">
             <button class="btn secondary small-btn" id="routeToggle" type="button" aria-expanded="false">🧭 Rutas</button>
@@ -142,12 +129,6 @@
           </div>
         </div>
         <div class="own-rain-stats" id="ownRainStats" hidden></div>
-        <div class="timeline-row" id="timelineRow">
-          <button class="btn secondary small-btn" id="playRadar" type="button" disabled>▶ Reproducir</button>
-          <input id="frameSlider" type="range" min="0" max="0" value="0" disabled aria-label="Elegir imagen del radar">
-          <div class="timeline-label" id="frameLabel">--</div>
-        </div>
-
         <div class="route-panel" id="routePanel" hidden>
           <div class="route-panel-head">
             <strong>🧭 Ruta y lluvia</strong>
@@ -164,6 +145,7 @@
               <button class="route-chip active" type="button" data-dir="outbound">Ida · al trabajo</button>
               <button class="route-chip" type="button" data-dir="return">Regreso · a casa</button>
             </div>
+            <div class="route-place" id="savedHomeStatus"></div>
             <div class="route-place" id="savedWorkStatus"></div>
             <div class="route-edit" id="routeWorkEdit" hidden>
               <div class="route-search-row">
@@ -207,14 +189,7 @@
         </div>
       </div>
 
-      <div class="legend" id="radarLegend">
-        <span class="legend-item"><span class="legend-gradient"></span> Intensidad estimada de precipitación</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#38bdf8"></span> Débil</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#22c55e"></span> Moderada</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#facc15"></span> Fuerte</span>
-        <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span> Intensa</span>
-      </div>
-      <p class="source-note" id="radarSourceNote">La lluvia viene de las estaciones del IMN. Revisa la hora de la lectura antes de interpretar la precipitación.</p>
+      <p class="source-note" id="radarSourceNote">La lluvia viene de las estaciones del IMN y la UCR. Revisa la hora de la lectura antes de interpretar la precipitación.</p>
     </section>
 
     <section class="section" id="quakeSection">
@@ -276,26 +251,7 @@
           <p class="summary-line muted">Esperando la ubicación GPS o la selección de un destino.</p>
         </div>
         <div class="hourly-grid" id="hourlyGrid"></div>
-        <p class="disclaimer">La probabilidad indica la posibilidad de precipitación medible durante cada intervalo horario; no significa que lloverá durante ese porcentaje de la hora. Los milímetros son cantidades estimadas por el modelo. RainTrack muestra intervalos con probabilidad igual o superior al 30 % o con al menos 0.1 mm estimados.</p>
-      </div>
-    </section>
-
-    <section class="section" id="solarSection" hidden>
-      <div class="section-head fold-head">
-        <h2>🌅 Amanecer y atardecer</h2>
-        <button class="fold-btn" id="solarToggle" type="button" aria-expanded="false" aria-label="Mostrar u ocultar la sección"></button>
-      </div>
-      <div id="solarPanel" hidden>
-      <div class="solar-grid">
-        <article class="panel solar-card" id="homeSolarCard">
-          <div class="solar-place">Mi ubicación actual</div>
-          <p class="subtitle">Los horarios de amanecer y atardecer aparecerán cuando se detecte tu ubicación.</p>
-        </article>
-        <article class="panel solar-card" id="destinationSolarCard" hidden>
-          <div class="solar-place">Destino seleccionado</div>
-          <p class="subtitle">Busca una localidad para conocer su amanecer y atardecer.</p>
-        </article>
-      </div>
+        <p class="disclaimer">La probabilidad indica la posibilidad de precipitación medible durante cada intervalo horario; no significa que lloverá durante ese porcentaje de la hora. Los milímetros son cantidades estimadas por el modelo. El resumen muestra intervalos con probabilidad igual o superior al 30 % o con al menos 0.1 mm estimados.</p>
       </div>
     </section>
 
@@ -311,20 +267,20 @@
 
     <footer>
       <strong>RainTrack CR</strong> · Proyecto personal gratuito para Costa Rica.<br>
-      Mapa: <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · Rutas: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> / OpenStreetMap · Datos cartográficos © OpenStreetMap / OpenMapTiles · Pronóstico: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Precipitación: Satélite: <a href="https://www.imn.ac.cr/en/web/imn/imagenes-satelitalesl2" target="_blank" rel="noopener">IMN</a> · Cámaras: <a href="https://webcamscostarica.com/" target="_blank" rel="noopener">Webcams Costa Rica</a>.<br>
-      Los pronósticos y las imágenes de precipitación son estimaciones. No sustituyen los avisos oficiales del Instituto Meteorológico Nacional.
+      Mapa: <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · Rutas: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> / OpenStreetMap · Datos cartográficos © OpenStreetMap / OpenMapTiles · Pronóstico: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Lluvia y satélite: <a href="https://www.imn.ac.cr/" target="_blank" rel="noopener">IMN</a> y UCR (CIGEFI) · Rayos: NOAA GOES-19 · Temblores: OVSICORI-UNA, USGS y EMSC · Aviones: adsb.fi · Cámaras: <a href="https://webcamscostarica.com/" target="_blank" rel="noopener">Webcams Costa Rica</a>, OVSICORI-UNA y SkylineWebcams.<br>
+      Los pronósticos son estimaciones y las lecturas, preliminares. No sustituyen los avisos oficiales del Instituto Meteorológico Nacional.
     </footer>
 </main>
 
   <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
-  <script src="assets/datos.js?v=1.9.7"></script>
-  <script src="assets/ambient.js?v=1.9.7"></script>
-  <script src="assets/app.js?v=1.9.7"></script>
-  <script src="assets/landmarks.js?v=1.9.7"></script>
-  <script src="assets/ratelayer.js?v=1.9.7"></script>
-  <script src="assets/lightning.js?v=1.9.7"></script>
-  <script src="assets/quakes.js?v=1.9.7"></script>
-  <script src="assets/aircraft.js?v=1.9.7"></script>
-  <script src="assets/live.js?v=1.9.7"></script>
+  <script src="assets/datos.js?v=1.9.8"></script>
+  <script src="assets/ambient.js?v=1.9.8"></script>
+  <script src="assets/app.js?v=1.9.8"></script>
+  <script src="assets/landmarks.js?v=1.9.8"></script>
+  <script src="assets/ratelayer.js?v=1.9.8"></script>
+  <script src="assets/lightning.js?v=1.9.8"></script>
+  <script src="assets/quakes.js?v=1.9.8"></script>
+  <script src="assets/aircraft.js?v=1.9.8"></script>
+  <script src="assets/live.js?v=1.9.8"></script>
 </body>
 </html>
