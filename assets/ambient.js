@@ -6,7 +6,9 @@
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const enabled = true; // el ambiente animado queda siempre activo
 
-  let state = { kind: "clear", isDay: true, intensity: 0 };
+  // Antes de saber el clima, el sol o la luna salen según la hora de Costa Rica (UTC-6).
+  const crHour = new Date(Date.now() - 6 * 3600000).getUTCHours();
+  let state = { kind: "clear", isDay: crHour >= 6 && crHour < 18, intensity: 0 };
   let lastCurrent = null, localRain = null, localThunder = false, localConfirmed = 0; // localRain: true/false según estaciones cercanas, null = sin dato; localConfirmed: intensidad de lluvia confirmada donde estás
   let canvas, ctx, celestial, rafId = null;
   let drops = [], splashes = [], rects = [], mapRect = null, lastRectsAt = 0, dpr = 1, W = 0, H = 0;
