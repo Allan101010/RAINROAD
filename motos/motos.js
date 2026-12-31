@@ -358,11 +358,11 @@ export function construyePiloto() {
   const pon = (o, a, b) => { o.position.copy(a); tmp.copy(b).sub(a).normalize(); o.quaternion.setFromUnitVectors(Y, tmp); };
   const codo = (a, b, l1, l2, pol) => { const d = b.clone().sub(a), l = Math.min(d.length(), (l1 + l2) * .999); d.normalize(); const x = (l1 * l1 - l2 * l2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), p = pol.clone().addScaledVector(d, -pol.dot(d)).normalize(); return a.clone().addScaledVector(d, x).addScaledVector(p, h); };
   // pose: moto, giro del manubrio, inclinación del tronco (adelante y de lado), giro de la cabeza, parado
-  G.userData.pose = (moto, { giro = 0, adel = .42, lado = 0, mira = 0, incl = 0, parado = 0, pata = 0 }) => {
+  G.userData.pose = (moto, { giro = 0, adel = .42, lado = 0, mira = 0, incl = 0, rodilla = 0, parado = 0, pata = 0 }) => {
     const u = moto.userData, cad = u.cadera.clone(); cad.y += parado * .20; cad.x += parado * .10; cad.z += lado * .10; tronco.position.copy(cad); tronco.rotation.set(lado * .55, 0, -adel - u.adel - parado * .30, 'YXZ'); cabeza.rotation.set(-incl * .55 - lado * .35, -mira, (adel + u.adel) * .85 + parado * .3, 'YXZ'); tronco.updateMatrix();
     for (const s of [1, -1]) {
       const g = u.puno(s), v = g.clone().sub(u.cab).applyAxisAngle(u.eje, giro).add(u.cab); const ho = V(0, .455, s * .185).applyMatrix4(tronco.matrix), mu = v.clone().add(V(-.045, .03, 0)), co = codo(ho, mu, L.brazo, L.ante, V(-.25, -.35 + parado * .5, s * .9)); pon(part['b' + s], ho, co); pon(part['a' + s], co, mu); const h = part['h' + s]; h.position.copy(v).add(V(-.008, .012, 0)); h.rotation.set(0, giro, -.25);
-      const ca = cad.clone().add(V(0, -.02, s * .085)), pi = u.pies(s); if (pata && s === -1) pi.set(.62, .06, -.40); const to = pi.clone().add(V(-.045, .075, 0)), ro = codo(ca, to, L.muslo, L.pierna, V(1, .25, s * .16)); pon(part['m' + s], ca, ro); pon(part['p' + s], ro, to); part['f' + s].position.copy(pi).add(V(-.02, .045, 0)); part['f' + s].rotation.set(0, -s * .12, pata && s === -1 ? .04 : -.05);
+      const ca = cad.clone().add(V(0, -.02, s * .085)), pi = u.pies(s); if (pata && s === -1) pi.set(.62, .06, -.40); const to = pi.clone().add(V(-.045, .075, 0)), ro = codo(ca, to, L.muslo, L.pierna, V(1, .25 - .25 * Math.max(0, rodilla * s), s * (.16 + 1.15 * Math.max(0, rodilla * s)))); pon(part['m' + s], ca, ro); pon(part['p' + s], ro, to); part['f' + s].position.copy(pi).add(V(-.02, .045, 0)); part['f' + s].rotation.set(0, -s * .12, pata && s === -1 ? .04 : -.05);
     }
   };
   G.userData.cabeza = cabeza; G.userData.tronco = tronco; return G;
