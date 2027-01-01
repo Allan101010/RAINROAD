@@ -1,7 +1,7 @@
 // Manejo, cámaras, tablero y menú.
 import * as T from 'three';
 import { MOTOS, fuerza, construyeMoto, construyePiloto } from './motos.js';
-import { creaRuta, viento, CLIMAS } from './mundo.js';
+import { creaRuta, viento, CLIMAS, FOTOS } from './mundo.js';
 import { Sonido } from './sonido.js';
 const $ = i => document.getElementById(i), lim = (v, a, b) => v < a ? a : v > b ? b : v, mez = (a, b, t) => a + (b - a) * t, k_ = (k, dt) => 1 - Math.exp(-k * dt), G = 9.81, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const tactil = matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('tactil', tactil);
@@ -14,7 +14,7 @@ try { await Promise.race([document.fonts.load('italic 900 40px "Barlow Condensed
 
 const R = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
 // rutas: 0 pista, 1 off road (las dos en la montaña inventada), 2 calle real. Solo un mundo a la vez en memoria
-let RU, via, ubica, punto, suelo, altura, pista, ubicaP, puntoP, LASTRE, ANCHO, W, E; const trae = async re => { let D = null; if (re === 2) try { D = (await import('./real.js')).default; } catch { cfg.re = 0; } RU = creaRuta(D); ({ via, ubica, punto, suelo, altura, pista, ubicaP, puntoP, LASTRE, ANCHO } = RU); W = RU.creaMundo(R); E = W.E; }; await trae(cfg.re);
+let RU, via, ubica, punto, suelo, altura, pista, ubicaP, puntoP, LASTRE, ANCHO, W, E; const trae = async re => { let D = null, F = null; if (re === 2) try { D = (await import('./real.js')).default; } catch { cfg.re = 0; } if (D) try { const L = await Promise.all(FOTOS.map(n => new Promise((si, no) => { const i = new Image(); i.onload = () => si([n, i]); i.onerror = no; i.src = new URL(`./foto/${n}.webp`, import.meta.url).href; }))); F = Object.fromEntries(L); } catch { F = null; } RU = creaRuta(D, F); ({ via, ubica, punto, suelo, altura, pista, ubicaP, puntoP, LASTRE, ANCHO } = RU); W = RU.creaMundo(R); E = W.E; }; await trae(cfg.re);
 const cam = new T.PerspectiveCamera(60, 1, .12, 6500), So = new Sonido();
 // pantalla completa. Si el teléfono no deja girar la pantalla, el juego se dibuja girado para usarlo de lado
 let pr = 1, completa = false, girado = false, AN = innerWidth, AL = innerHeight; const raizD = document.documentElement, enCompleta = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -37,7 +37,7 @@ const MANEJO = { sport: { ag: 1.18, ra: 9, vi: 4.2, fr: 1.42 }, calle: { ag: 1.0
 const MU = [1.0, .68, .64, .44, .78], ARR = [.017, .035, .055, .125, .032]; // asfalto, lastre, zacate, barro, pista
 function pon(s, v = 0, enPista = 0) { if (pil.parent !== chasis) { chasis.add(pil); pil.position.set(0, 0, 0); pil.quaternion.identity(); } const p = enPista ? puntoP(s) : punto(s, 1.4); Object.assign(S, { x: p.x, z: p.z, y: p.y, vy: 0, psi: Math.atan2(-p.tz, p.tx), v, phi: 0, gi: 0, th: 0, w: 0, rpm: m.ral, mar: 1, corte: 0, sl: 0, be: 0, pit: 0, wp: 0, cf: .03, cr: .03, vf: 0, vr: 0, aire: 0, vg: 0, yp: null, q: ubica(p.x, p.z), rod: 0, rodT: 0, caida: 0, gas: 0, ax: 0, tr: 0, tipo: 0, lock: 0, espera: 0, dec: 0 }); }
 const Ct = { gas: 0, fd: 0, ft: 0, gi: 0, cab: 0 };
-const CONTRA = { cerca: 'la cerca', baranda: 'la baranda', 'árbol': 'un árbol', casa: 'la casa', tapia: 'la tapia', poste: 'un poste', 'rótulo': 'el rótulo', vaca: 'una vaca', cinta: 'la cinta', llanta: 'la llanta' }, ALTO = { 'árbol': 1, casa: 1, tapia: 1, poste: 1, vaca: 1 };
+const CONTRA = { cerca: 'la cerca', baranda: 'la baranda', 'árbol': 'un árbol', casa: 'la casa', tapia: 'la tapia', muro: 'el muro', poste: 'un poste', 'rótulo': 'el rótulo', vaca: 'una vaca', cinta: 'la cinta', llanta: 'la llanta' }, ALTO = { 'árbol': 1, casa: 1, tapia: 1, muro: 1, poste: 1, vaca: 1 };
 function cae(por) { if (S.caida) return; S.caida = .001; S.lado = S.phi >= 0 ? 1 : -1; S.vc = por ? 0 : S.v; S.atras = por?.q === 'atrás'; if (S.atras) S.vc = S.v * .8; S.cT = S.cM = 0; aviso(S.atras ? '¡Se fue para atrás!' : por ? '¡Contra ' + CONTRA[por.q] + '!' : '¡Al suelo!'); So.golpe(70, .35, .8, 1.2); pv.copy(pil.getWorldPosition(V())); pil.userData.pose(moto, { adel: .2 }); E.attach(pil); pvel.set(Math.cos(S.psi) * S.v * .85, 2.2 + S.v * .08, -Math.sin(S.psi) * S.v * .85); if (S.atras) pvel.set(Math.cos(S.psi) * S.v * .5, .6, -Math.sin(S.psi) * S.v * .5); else if (por) { const f = ALTO[por.q] ? .12 : .45, w = Math.min(S.v, 16); pvel.set(Math.cos(S.psi) * w * f, ALTO[por.q] ? 1.2 : 2.6 + w * .1, -Math.sin(S.psi) * w * f); if (ALTO[por.q]) { pvel.x += por.nx * 2; pvel.z += por.nz * 2; } } }
 const pv = V(), pvel = V();
 const vuelve = () => { const p = ubicaP(S.x, S.z, 1); if (p.d < 90 && p.d < S.q.d) pon(p.s, 0, 1); else pon(lim(S.q.s, 25, via.L - 12)); cinit = 1; };
