@@ -5,7 +5,7 @@ import * as T from 'three';
 export const MOTOS = [
   { id: 'dual', nom: 'CFLite Dual 250', dato: '249 cc · 4 tiempos · 24 hp · 150 kg', ciclo: 4, peso: 150, L: 1.415, Rd: .347, Rt: .325, asiento: .84,
     par: [[1000, 11], [2500, 16], [4000, 19.5], [5500, 21.6], [7000, 22.5], [8000, 21.5], [9000, 18], [9600, 11]],
-    prim: 2.8, fin: 2.929, caja: [3.333, 2.118, 1.571, 1.304, 1.115, .963], ral: 1500, corte: 9300, sube: 8300, baja: 4300, cda: .5, inercia: 1, freno: 8.6,
+    prim: 2.8, fin: 2.929, caja: [3.333, 2.118, 1.571, 1.304, 1.115, .963], ral: 1500, corte: 9300, sube: 8300, baja: 4300, cda: .695, inercia: 1, freno: 8.6,
     colores: [{ n: 'Blanca con verde', a: '#f4f6f5', b: '#4a5058', c: '#0f6a45', caja: 1 }, { n: 'Verde lima', a: '#a4d117', b: '#1b1e20', c: '#f2f4ee' }, { n: 'Gris', a: '#6a7378', b: '#24282b', c: '#e4572e' }] },
   { id: 'dt200', nom: 'Yamaha DT200R', dato: '195 cc · 2 tiempos · 33 hp · 122 kg', ciclo: 2, peso: 122, L: 1.41, Rd: .347, Rt: .322, asiento: .865,
     par: [[1000, 6], [3000, 12], [5000, 17], [6000, 21], [7000, 26], [8000, 28], [8700, 27.2], [9500, 20], [10300, 9]],
@@ -214,7 +214,9 @@ export function fusiona(G) {
 }
 
 // ---------- moto completa ----------
-export function construyeMoto(m, iCol = 0) {
+// cada moto lleva su propio número de placa, inventado
+let NPL = 219; export function construyeMoto(m, iCol = 0, num = 0) {
+  NPL = num || 107 + (MOTOS.indexOf(m) * 271 + iCol * 97) % 880;
   if (m.id === 't700') return construyeT7(m, iCol); if (m.id === 'cb650') return construyeCB(m, iCol); if (m.id === 'nk675') return construyeNK(m, iCol); if (m.id === 'mt09') return construyeMT(m, iCol); if (m.id === 'h2') return construyeH2(m, iCol); if (m.id === 'dt200') return construyeDT(m, iCol); if (m.id === 'dt175') return construyeDT1(m, iCol);
   const M = materiales(), col = m.colores[iCol], P = pintura(m, col); P.userData.perfil = 1;
   const raiz = new T.Group(), { L, Rd, Rt } = m, dual = m.id === 'dual', dt2 = m.id === 'dt200', dt1 = m.id === 'dt175', pul = m.id === 'pulsar', nk = m.id === 'nk675', cb = m.id === 'cb650', kt = m.id === 'ktm390', nak = nk || cb || kt, cx = !!m.cross, yz = m.id === 'yz450', pu = pul || nak, fin = dt1 || pul, bj = pu ? -.075 : 0, av = pu ? .44 : .47, sn = Math.sin(av), cs = Math.cos(av);
@@ -343,7 +345,7 @@ export function construyeMoto(m, iCol = 0) {
   }
   if (dual) { const t = palo(V(.925, .925), V(.918, .946), .046, M.alu, .043, 30); add(t, palo(V(.918, .946), V(.9165, .950), .030, M.acero, .028, 24)); } else add(disco(dt1 ? .72 : pu ? .74 : .80, nak ? .985 : cx ? .995 : pu ? .965 : dt2 ? 1.036 : .985, 0, .032, .02, M.negro, 24)); if (!dual) F.children.at(-1).rotation.x = 0;
   const cola = nak ? [-.30, .74] : pu ? [-.33, .80] : dual ? [-.255, .79] : dt2 ? [-.36, .905] : [-.33, .82]; if (!cx) for (const s of [1, -1]) { add(palo(V(cola[0], cola[1], s * .05), V(cola[0], cola[1], s * .13), .007, M.goma)); add(dt1 ? disco(cola[0], cola[1], s * .155, .034, .0, M.ambar) : esfera(cola[0] - .005, cola[1], s * .155, .02, .018, .034, M.ambar)); if (dt1) { F.children.pop(); const o = palo(V(cola[0] - .02, cola[1], s * .16), V(cola[0] + .03, cola[1], s * .16), .036, M.ambar, .028, 20); add(o); } }
-  const pl = placa(); pl.position.set(cola[0] - .06, cola[1] - .10, 0); pl.rotation.y = -Math.PI / 2; pl.rotation.x = 0; if (!cx) add(pl);
+  const pl = placa(); pl.position.set(cola[0] - .06, cola[1] - .10, 0); pl.rotation.y = -Math.PI / 2; pl.rotation.x = 0; if (!cx) add(pl); const kit = []; if (cx) { const t = new T.Group(); t.add(caja(cola[0] + .015, cola[1] + .025, 0, .03, .03, .10, M.negro, .2), caja(cola[0] - .004, cola[1] + .027, 0, .012, .020, .084, M.rojo, .2)); add(t); kit.push(t); } // las de motocross no traen luces: de noche se les pone un juego de quitar y poner
   // amortiguador
   if (!pul) add(palo(V(.44, .73), V(.40, .43), .017, M.acero), palo(V(.44, .73), V(.425, .62), .024, M.oscuro), resorte(V(.437, .71), V(.408, .48), .033, 8, dual ? M.negro : dt2 ? M.rojo : M.oro));
   raiz.add(fusiona(F));
@@ -364,7 +366,7 @@ export function construyeMoto(m, iCol = 0) {
     else if (nk) { D.add(cuerpo([[hx - .10, .84, .98, .085, 3.4], [hx - .02, .78, .985, .118, 3.4], [hx + .06, .765, .92, .100, 3.2], [hx + .12, .785, .86, .055, 3]], P, 6, 32)); D.add(cuerpo([[hx + .045, .775, .875, .092, 3.4], [hx + .105, .785, .855, .062, 3], [hx + .130, .80, .84, .035, 3]], M.vidrio)); for (const s of [1, -1]) { const o = caja(hx + .098, .868, s * .050, .020, .010, .062, M.faro); o.rotation.x = s * -.45; o.rotation.y = s * .5; D.add(o); D.add(esfera(hx + .122, .818, s * .018, .012, .013, .014, M.faro)); } }
     else { for (const s of [1, -1]) { const o = cuerpo([[hx - .09, .84, .95, .02, 3], [hx, .76, .97, .042, 3.4], [hx + .07, .775, .92, .034, 3.2], [hx + .11, .80, .87, .015, 3]], P, 5, 20); o.position.z = s * .062; D.add(o); D.add(caja(hx + .098, .855, s * .040, .016, .085, .010, M.faro, .35)); D.add(esfera(hx + .085, .815, s * .015, .018, .022, .013, M.faro)); } D.add(cuerpo([[hx - .06, .79, .93, .055, 4], [hx + .075, .785, .90, .040, 4]], M.vidrio)); }
     D.add(cuerpo([[hx - .11, .985, 1.055, .075, 4], [hx - .085, .99, 1.065, .08, 4]], M.negro)); 
-  } else if (cx) { const o = lamina([[-.11, .10], [.11, .10], [.095, -.02], [.05, -.12], [-.05, -.12], [-.095, -.02]], x => .02 - 1.5 * x * x, tinte(col.b === '#f3f3f1' || col.b === '#f2f3f4' || iB(col) ? '#f3f3f1' : '#1f58e0', .4), { lados: [1] }); o.rotation.y = Math.PI / 2; o.position.set(hx - .03, .98, 0); const g = new T.Group(); g.add(o); D.add(g); const t = dorsal(); t.position.set(hx - .004, .975, 0); t.rotation.y = Math.PI / 2; D.add(t);
+  } else if (cx) { const o = lamina([[-.11, .10], [.11, .10], [.095, -.02], [.05, -.12], [-.05, -.12], [-.095, -.02]], x => .02 - 1.5 * x * x, tinte(col.b === '#f3f3f1' || col.b === '#f2f3f4' || iB(col) ? '#f3f3f1' : '#1f58e0', .4), { lados: [1] }); o.rotation.y = Math.PI / 2; o.position.set(hx - .03, .98, 0); const g = new T.Group(); g.add(o); D.add(g); const t = dorsal(); t.position.set(hx - .004, .975, 0); t.rotation.y = Math.PI / 2; D.add(t); { const q = new T.Group(); q.add(caja(hx + .004, .865, 0, .05, .062, .150, M.negro), caja(hx + .032, .865, 0, .010, .044, .130, M.faro)); D.add(q); kit.push(q); }
   } else if (pu) { // careta de lobo con visera ahumada
     D.add(cuerpo([[hx - .10, .82, .98, .10, 3.4], [hx - .02, .745, 1.01, .128, 3.6], [hx + .06, .735, .965, .118, 3.6], [hx + .12, .755, .905, .085, 3.4], [hx + .155, .785, .86, .045, 3]], P, 6, 32)); D.add(cuerpo([[hx + .05, .775, .905, .098, 3.6], [hx + .122, .785, .885, .074, 3.4], [hx + .160, .80, .855, .046, 3]], M.vidrio, 5, 24)); D.add(cuerpo([[hx - .10, .97, 1.075, .085, 3], [hx - .04, .985, 1.07, .092, 3], [hx + .02, .985, 1.02, .085, 3]], M.vidrio)); D.add(esfera(hx + .135, .835, 0, .02, .030, .036, M.faro)); for (const s of [1, -1]) { const o = caja(hx + .118, .892, s * .052, .022, .012, .046, M.faro); o.rotation.x = s * -.5; D.add(o); }
   } else if (dual) {
@@ -389,7 +391,7 @@ export function construyeMoto(m, iCol = 0) {
   bas.add(fusiona(S)); const rt = rueda(Rt, nak ? .135 : .115, dt1 ? 0 : .115, true, fin, nak ? 2 : pu, mAro); rt.position.copy(a); bas.add(rt);
 
   M.casco.color.set(dual && !iCol ? '#1b1e21' : '#eceeec'); M.casco2.color.set(dual && !iCol ? '#2c7a58' : '#c8371e');
-  raiz.userData = { m, gira, baja, eje, bas, rd, rt, puno: s => gp(s), cab, av, pies: s => V(pu ? .50 : .565, .385, s * .165), cadera: V(pu ? .37 : dual ? .44 : .36, sa + (dual ? .075 : .10)), adel: pu ? .16 : 0, des };
+  raiz.userData = { m, gira, baja, eje, bas, rd, rt, puno: s => gp(s), cab, av, pies: s => V(pu ? .50 : .565, .385, s * .165), cadera: V(pu ? .37 : dual ? .44 : .36, sa + (dual ? .075 : .10)), adel: pu ? .16 : 0, des, kit };
   return raiz;
 }
 // ---------- Yamaha DT200R: medida sobre fotos de perfil de los dos lados ----------
@@ -962,7 +964,7 @@ function arenal() { // volcán, palmera, rótulo y moto, en blanco sobre negro
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return new T.MeshStandardMaterial({ map: t, roughness: .5 });
 }
 function letrero(s, px, py, pz, an, al) { const c = document.createElement('canvas'); c.width = 256; c.height = 48; const x = c.getContext('2d'); x.fillStyle = '#1a1c1e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 54px Arial'; x.fillText(s, 128, 26, 250); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const o = malla(new T.PlaneGeometry(an, al), new T.MeshStandardMaterial({ map: t, alphaTest: .5, roughness: .5 })); o.position.set(px, py, pz); return o; }
-function placa() { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#f4f4ee'; x.fillRect(0, 0, 256, 160); x.strokeStyle = '#1c3f94'; x.lineWidth = 8; x.strokeRect(6, 6, 244, 148); x.fillStyle = '#1c3f94'; x.textAlign = 'center'; x.font = 'bold 30px Arial'; x.fillText('COSTA RICA', 128, 42); x.font = 'bold 72px Arial'; x.fillText('M 219', 128, 118); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return malla(new T.PlaneGeometry(.17, .11), new T.MeshStandardMaterial({ map: t, roughness: .5, side: T.DoubleSide })); }
+function placa() { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#f4f4ee'; x.fillRect(0, 0, 256, 160); x.strokeStyle = '#1c3f94'; x.lineWidth = 8; x.strokeRect(6, 6, 244, 148); x.fillStyle = '#1c3f94'; x.textAlign = 'center'; x.font = 'bold 30px Arial'; x.fillText('COSTA RICA', 128, 42); x.font = 'bold 72px Arial'; x.fillText('M ' + NPL, 128, 118); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return malla(new T.PlaneGeometry(.17, .11), new T.MeshStandardMaterial({ map: t, roughness: .5, side: T.DoubleSide })); }
 
 // ---------- piloto: articulado, con cinemática inversa en brazos y piernas ----------
 export function construyePiloto() {
