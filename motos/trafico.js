@@ -1,6 +1,7 @@
 // Tráfico: carros, camiones, buses y otras motos que suben y bajan por su carril. Ejes: x adelante, y arriba, z derecha.
 import * as T from 'three';
-import { cuerpo, fusiona, proyecta, materiales, construyeMoto, construyePiloto, MOTOS } from './motos.js';
+import { cuerpo, fusiona, proyecta, materiales, construyeMoto, MOTOS } from './motos.js';
+import { construyePiloto, colorDe } from './piloto.js';
 const lim = (v, a, b) => v < a ? a : v > b ? b : v, V = (x, y, z = 0) => new T.Vector3(x, y, z), azar = (a, b) => a + Math.random() * (b - a);
 const mt = (c, r = .5, me = 0, o) => new T.MeshStandardMaterial({ color: c, roughness: r, metalness: me, ...o });
 const M = { vid: mt('#1c2529', .08, .4), neg: mt('#17181a', .7), goma: mt('#141517', .92), aro: mt('#a9adb0', .35, .8), gris: mt('#5b6063', .6, .3), faro: mt('#fbfbf4', .15, 0, { emissive: '#fff4d6', emissiveIntensity: .5 }), pla: mt('#eceee8', .5), ambar: mt('#ff8a12', .3), alu: mt('#c7cbce', .32, .85), blanco: mt('#eceae2', .55), ropa: mt('#2b3138', .85), piel: mt('#3a3f46', .8) };
@@ -77,7 +78,7 @@ function aliviana(L, celda) {
 }
 const ROPA = [['#eceeec', '#c8371e', '#33373c'], ['#1b1e21', '#8f959b', '#22262b'], ['#b3271e', '#f0f0ee', '#2b3138'], ['#1f3f8f', '#eceeec', '#3a4048'], ['#f0b81e', '#1b1e21', '#2a2d31'], ['#eceeec', '#2c7a58', '#4a4f45']];
 export function copia(m, iCol, ropa, conLuz = 0) {
-  const MT = materiales(), c0 = MT.casco.color.clone(), c1 = MT.casco2.color.clone(), moto = construyeMoto(m, iCol, 101 + Math.random() * 890 | 0), pil = construyePiloto(); MT.casco.color.copy(c0); MT.casco2.color.copy(c1); pil.userData.pose(moto, { adel: .44 });
+  const MT = materiales(), c0 = MT.casco.color.clone(), c1 = MT.casco2.color.clone(), moto = construyeMoto(m, iCol, 101 + Math.random() * 890 | 0), col = m.colores[iCol], pil = construyePiloto(col.pol || !/^(h2|dual|dt200|crf|yz|ban)/.test(m.id) ? 'calle' : m.calle ? 'pista' : 'off', colorDe(col), 1); MT.casco.color.copy(c0); MT.casco2.color.copy(c1); pil.userData.pose(moto, { adel: .44 });
   const rojo = mt('#a5120f', .3, 0, { emissive: '#ff2010', emissiveIntensity: .12 }), otra = (k, c) => { const q = MT[k].clone(); q.color.set(c); return q; }, W = new Map([[MT.rojo, rojo], [MT.casco, otra('casco', ropa[0])], [MT.casco2, otra('casco2', ropa[1])], [MT.chaqueta, otra('chaqueta', ropa[2])]]); rojo.userData.suyo = 1;
   const chico = q => { const f = q.map.image, k = Math.min(1, 768 / f.width), c = document.createElement('canvas'); c.width = f.width * k; c.height = f.height * k; c.getContext('2d').drawImage(f, 0, 0, c.width, c.height); const t = new T.CanvasTexture(c), n = q.clone(); t.colorSpace = q.map.colorSpace; t.anisotropy = 4; n.map = t; if (n.emissiveMap) n.emissiveMap = t; n.userData.perfil = q.userData.perfil; q.map.dispose(); return n; };
   const pone = o => o.traverse(q => { if (!q.isMesh) return; if (q.material.map && !W.has(q.material)) W.set(q.material, chico(q.material)); q.material = W.get(q.material) || q.material; });
