@@ -2,15 +2,15 @@
 import * as T from 'three';
 const C = ['x', 'y', 'z', 'psi', 'phi', 'pit', 'th', 'no', 'be', 'cf', 'cr', 'gi', 'v', 'rpm', 'mar', 'gas', 'ax', 'om', 'tipo', 'caida', 'rod', 'rodT', 'aire', 'lado'], N = C.length, PASO = 1 / 15, MAX = 5400, lim = (v, a, b) => Math.min(b, Math.max(a, v)), ENT = new Set(['mar', 'tipo', 'caida', 'aire', 'lado']);
 export function creaCintaR() {
-  let F = [], t = 0, ult = -1; const q0 = new T.Quaternion(), q1 = new T.Quaternion(), p = new T.Vector3();
+  let F = [], t = 0, ult = -1; const q1 = new T.Quaternion(), p = new T.Vector3();
   const R = {
     get dura() { return F.length ? F[F.length - 1].t - F[0].t : 0; }, get n() { return F.length; }, limpia() { F = []; t = 0; ult = -1; },
     // objs: los grupos de los demás vehículos; pil: el piloto cuando sale volando
-    graba(dt, S, objs, pil) { t += dt; if (t - ult < PASO) return; ult = t; const a = new Float32Array(N); C.forEach((k, i) => { a[i] = +S[k] || 0; }); const O = []; for (const g of objs) if (g.visible && Math.abs(g.position.x - S.x) < 130 && Math.abs(g.position.z - S.z) < 130) O.push([g, Float32Array.of(g.position.x, g.position.y, g.position.z, g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w)]); F.push({ t, a, O, p: S.caida ? [...pil.position.toArray(), ...pil.quaternion.toArray()] : null }); if (F.length > MAX) F.splice(0, 300); },
+    graba(dt, S, objs, su) { t += dt; if (t - ult < PASO) return; ult = t; const a = new Float32Array(N); C.forEach((k, i) => { a[i] = +S[k] || 0; }); const O = []; for (const g of objs) if (g.visible && Math.abs(g.position.x - S.x) < 130 && Math.abs(g.position.z - S.z) < 130) O.push([g, Float32Array.of(g.position.x, g.position.y, g.position.z, g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w)]); F.push({ t, a, O, p: su }); if (F.length > MAX) F.splice(0, 300); },
     // pone la moto y los demás como estaban en el segundo u; devuelve dónde iba el piloto si se había caído
     pon(u, S, todos) { const T0 = F[0].t + lim(u, 0, R.dura); let a = 0, b = F.length - 1; while (b - a > 1) { const m = a + b >> 1; F[m].t <= T0 ? a = m : b = m; } const A = F[a], B = F[b], salto = Math.hypot(A.a[0] - B.a[0], A.a[2] - B.a[2]) > 9, k = salto ? 0 : lim((T0 - A.t) / (B.t - A.t || 1), 0, 1); C.forEach((c, i) => { let d = B.a[i] - A.a[i]; if (c === 'psi' || c === 'phi') d = Math.atan2(Math.sin(d), Math.cos(d)); S[c] = ENT.has(c) ? A.a[i] : A.a[i] + d * k; });
       for (const g of todos) g.visible = false; const M = new Map(B.O); for (const [g, v] of A.O) { const w = M.get(g); g.visible = true; g.position.set(v[0], v[1], v[2]); g.quaternion.set(v[3], v[4], v[5], v[6]); if (w && Math.hypot(w[0] - v[0], w[2] - v[2]) < 9) { g.position.lerp(p.set(w[0], w[1], w[2]), k); g.quaternion.slerp(q1.set(w[3], w[4], w[5], w[6]), k); } }
-      if (!A.p) return null; const P = B.p && !salto ? B.p : A.p; return { p: new T.Vector3(...A.p).lerp(p.fromArray(P), k), q: q0.fromArray(A.p, 3).slerp(q1.fromArray(P, 3), k).clone() }; },
+      if (!A.p) return null; const P = B.p && !salto ? B.p : A.p; return A.p.map((v, i) => v + (P[i] - v) * k); },
     objetos() { const s = new Set(); for (const f of F) for (const o of f.O) s.add(o[0]); return s; },
     donde(u) { const T0 = F[0].t + lim(u, 0, R.dura); let i = lim(Math.round(u / PASO), 0, F.length - 1); while (i && F[i].t > T0) i--; while (i < F.length - 1 && F[i + 1].t <= T0) i++; const a = F[i].a; return { x: a[0], y: a[1], z: a[2], psi: a[3] }; },
     // los mejores momentos: el caballito más largo, el salto más largo, la última caída y lo más rápido

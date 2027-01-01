@@ -1,6 +1,7 @@
 // Los pilotos: 'pista' (mono de cuero con joroba y casco cerrado), 'off' (motocross: casco de visera, gafas, cuello y botas altas) y 'calle' (chaqueta y casco de doble propósito).
 // Diseños propios, sin marcas. Articulado, con cinemática inversa en brazos y piernas.
 import * as T from 'three';
+import { tela as alViento } from './realismo.js';
 import { cuerpo, fusiona, materiales } from './motos.js';
 
 const V = (x, y, z = 0) => new T.Vector3(x, y, z), malla = (g, m) => new T.Mesh(g, m);
@@ -61,12 +62,13 @@ const cascoTela = (tipo, a) => tela(1024, 724, (x, W, H) => {
 });
 
 export function construyePiloto(tipo = 'calle', acento = '#c41a1f', liso = 0, num = '7', cas = '') {
-  const B = materiales(), G = new T.Group(), tronco = new T.Group(), cabeza = new T.Group(); G.add(tronco); tronco.add(cabeza);
+  const B = { ...materiales() }, G = new T.Group(), tronco = new T.Group(), cabeza = new T.Group(); G.add(tronco); tronco.add(cabeza);
   const pis = tipo === 'pista', off = tipo === 'off', N = liso ? 14 : 24, neg = pis ? '#131417' : '#17181b';
   // liso: sin dibujos, para las motos del tráfico
   const TR = tipo === 'calle' ? null : liso ? mat(off ? acento : neg, .7) : mat('#ffffff', pis ? .46 : .86, 0, { map: trajeTela(tipo, acento, num) }), CA = tipo === 'calle' ? B.casco : liso ? mat(off ? '#1b1e21' : '#eceeec', .25) : mat('#ffffff', .17, 0, { map: cascoTela(tipo, cas || acento) });
   const AC = tipo === 'calle' ? B.chaq2 : mat(acento, pis ? .32 : .5), NE = mat('#15161a', .55), BL = mat('#eceeee', .35), HU = mat('#2c2f33', .5);
   const M = { cha: TR || B.chaqueta, pan: TR || B.pantalon, bota: pis ? NE : off ? mat('#1a1b1e', .5) : B.bota, gua: pis ? NE : off ? NE : B.guante };
+  if (!liso) { const A = tipo === 'calle' ? .015 : off ? .012 : .0035, hecha = new Map(), cl = m => { if (!hecha.has(m)) { const q = m.userData.mio ? m : m.clone(); q.userData = { ...q.userData, mio: 1 }; hecha.set(m, alViento(q, A)); } return hecha.get(m); }; M.cha = cl(M.cha); M.pan = cl(M.pan); B.chaq2 = cl(B.chaq2); B.pantalon = cl(B.pantalon); }
   const lat = (P, m, n = N) => malla(new T.LatheGeometry(P.map(p => new T.Vector2(p[0], p[1])), n), m), hueso = (...o) => { const g = new T.Group(); g.add(...o); return g; };
   const en = (o, z, a, b, s = 1, eje = .5) => tipo === 'calle' ? o : envuelve(o, z, a, b, (x, w) => eje + Math.atan2(-s * w, x) / (2 * Math.PI)), angT = (x, w) => .25 + Math.atan2(w * .62, -x) / (2 * Math.PI);
   // ---------- tronco: se arma acostado en x y se para ----------
@@ -135,5 +137,11 @@ export function construyePiloto(tipo = 'calle', acento = '#c41a1f', liso = 0, nu
       const ca = cad.clone().add(V(0, -.02, s * .085)), pi = u.pies(s); if (pata && s === -1 && !u.m.quad) pi.set(.62, .06, -.40); const to = pi.clone().add(V(-.045, .075, 0)), ro = codo(ca, to, L.muslo, L.pierna, V(1, .25 - .25 * Math.max(0, rodilla * s), s * (.16 + 1.15 * Math.max(0, rodilla * s)))); pon(part['m' + s], ca, ro, ro.p); pon(part['p' + s], ro, to, ro.p); part['f' + s].position.copy(pi).add(V(-.02, .045, 0)); part['f' + s].rotation.set(0, -s * .12, pata && s === -1 && !u.m.quad ? .04 : -.05);
     }
   };
+  // dónde quedan las coyunturas (para soltarlo al caer) y cómo acomodarlo por ellas: el orden de los puntos está en realismo.js
+  const Hu = Array.from({ length: 13 }, () => V(0, 0)), B1 = V(0, 0), B2 = V(0, 0), B3 = V(0, 0), B4 = V(0, 0), gq = new T.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2), pq = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.PI);
+  G.userData.huesos = () => { G.updateMatrixWorld(true); const q = (o, x, y, z, i) => o.localToWorld(Hu[i].set(x, y, z)); [1, -1].forEach((s, i) => { q(tronco, 0, -.02, s * .085, i); q(tronco, 0, .455, s * .185, 2 + i); q(part['a' + s], 0, 0, 0, 5 + i); q(part['a' + s], 0, L.ante, 0, 7 + i); q(part['p' + s], 0, 0, 0, 9 + i); q(part['p' + s], 0, L.pierna, 0, 11 + i); }); q(tronco, 0, .67, 0, 4); return Hu; };
+  G.userData.tira = P => { B1.addVectors(P[0], P[1]).multiplyScalar(.5); B2.addVectors(P[2], P[3]).multiplyScalar(.5).sub(B1).normalize(); B3.subVectors(P[2], P[3]); B3.addScaledVector(B2, -B3.dot(B2)).normalize(); B4.crossVectors(B2, B3); tronco.quaternion.setFromRotationMatrix(mt.makeBasis(B4, B2, B3)); tronco.position.copy(B1).addScaledVector(B2, .02); const at = B4.clone(); cabeza.rotation.set(0, 0, .12); cabeza.visible = true;
+    const polo = (a, c, b, sg) => { const p = c.clone().multiplyScalar(2).sub(a).sub(b); if (p.lengthSq() < .0016) p.copy(at).multiplyScalar(sg); return p; };
+    [1, -1].forEach((s, i) => { const S = P[2 + i], C = P[5 + i], M = P[7 + i], Q = P[i], R = P[9 + i], T_ = P[11 + i], p1 = polo(S, C, M, -1), p2 = polo(Q, R, T_, 1); pon(part['b' + s], S, C, p1); pon(part['a' + s], C, M, p1); pon(part['m' + s], Q, R, p2); pon(part['p' + s], R, T_, p2); const h = part['h' + s], f = part['f' + s]; h.position.copy(M); h.quaternion.copy(part['a' + s].quaternion).multiply(gq); h.position.add(tmp.set(.035, 0, 0).applyQuaternion(h.quaternion)); f.quaternion.copy(part['p' + s].quaternion).multiply(pq); f.position.copy(T_).add(tmp.set(.02, -.03, 0).applyQuaternion(f.quaternion)); }); };
   G.userData.cabeza = cabeza; G.userData.tronco = tronco; G.userData.bota = () => { G.removeFromParent(); const S = new Set(); G.traverse(o => { o.geometry?.dispose(); if (o.material?.userData.mio) S.add(o.material); }); for (const m of S) { m.map?.dispose(); m.dispose(); } }; return G;
 }
