@@ -104,7 +104,7 @@ function lamina(C, dobla, m, { gr = .012, lados = [1, -1], curva = true } = {}) 
 
 // ---------- pintura: un dibujo de la moto de perfil, derecha arriba e izquierda abajo ----------
 const PX = [-.55, 1.95], PY = [.35, 1.35];
-function proyecta(g) { // uv por triángulo según el lado
+export function proyecta(g) { // uv por triángulo según el lado
   if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, u = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i += 3) { const izq = p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2) < 0; for (let k = i; k < i + 3; k++) { const a = (p.getX(k) - PX[0]) / (PX[1] - PX[0]), b = (p.getY(k) - PY[0]) / (PY[1] - PY[0]); u[k * 2] = izq ? 1 - a : a; u[k * 2 + 1] = (izq ? 0 : .5) + b * .5; } }
   g.setAttribute('uv', new T.BufferAttribute(u, 2)); return g;
