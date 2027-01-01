@@ -9,6 +9,7 @@ const $ = i => document.getElementById(i), lim = (v, a, b) => v < a ? a : v > b 
 const tactil = matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('tactil', tactil);
 const cfg = { moto: 0, col: [0, 0, 0, 0], ay: 1, re: 0, ca: 0, cl: 0, gr: 0, vm: 80, vf: 25, ve: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0, cam: 0, tf: 1, mejor: {} }; try { Object.assign(cfg, JSON.parse(localStorage.getItem('mirador') || '{}')); } catch { }
 if (!cfg.v2) { cfg.col[0] = 0; cfg.v2 = 1; } // la Dual pasa a blanca con verde
+if (!cfg.v5) { cfg.col[2] = 0; cfg.v5 = 1; } // la DT175 pasa a la roja de las fotos
 if (!cfg.v4) { cfg.col[1] = 0; cfg.v4 = 1; } // la DT200R pasa a la azul de las fotos
 if (!cfg.v3) { cfg.ay = 1; cfg.v3 = 1; } // nadie maneja por uno: la guía queda solo si se escoge
 const guarda = () => { try { localStorage.setItem('mirador', JSON.stringify(cfg)); } catch { } };
