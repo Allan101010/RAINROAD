@@ -6,13 +6,13 @@ export const col = n => '₡' + Math.round(n).toString().replace(/\B(?=(\d{3})+$
 // precios inventados para el juego, no de mercado
 const VALE = { pulsar: 1.1e6, dt175: 1.4e6, dual: 1.9e6, dt200: 2.1e6, banshee: 3.2e6, ktm390: 3.6e6, nk675: 4.9e6, yz450: 5.2e6, crf450: 5.2e6, crf450l: 5.6e6, cb650: 5.9e6, t700: 7.4e6, mt09: 7.6e6, h2: 19.5e6 };
 export const precio = id => VALE[id] || 4e6, venta = id => Math.round(precio(id) * .65 / 5e4) * 5e4;
-const PIE = { mo: [0, .07, .15, .28], es: [0, .05, .11], tr: [0, .03, .03], pe: [0, .06, .14], fr: [0, .05, .11], su: [0, .05, .05] }, ADO = { pi: 6e4, ac: 45e3, ca: 3e4, ar: 8e4, ma: 35e3, lu: 4e4 }, ROPA = { t: 9e4, c: 25e3, h: 25e3 };
+const PIE = { mo: [0, .07, .15, .28], es: [0, .05, .11], tr: [0, .03, .03], pe: [0, .06, .14], fr: [0, .05, .11], su: [0, .05, .05] }, ADO = { pi: 6e4, ac: 45e3, ca: 3e4, ar: 8e4, ma: 35e3, lu: 4e4, ra: 14e4 }, ROPA = { t: 9e4, c: 25e3, h: 25e3, g: 2e4, m: 65e3, j: 7e4 };
 const PIDE = { mo3: 8, mo2: 4, es2: 5, pe2: 5, fr2: 4 }; // nivel que pide cada pieza fuerte
 export const pideN = (k, v) => PIDE[k + v] || 0;
 // lo que vale una pieza, un adorno o la ropa (id '_p'); 0 es gratis
 export const cuesta = (id, k, v) => !v ? 0 : id === '_p' ? ROPA[k] || 0 : PIE[k] ? Math.max(4e4, Math.round(precio(id) * PIE[k][+v] / 5e3) * 5e3) : ADO[k] || 0;
 // ---------- el estado, que va dentro de lo guardado ----------
-export const nueva = e => { const q = Object.assign({ on: 0, plata: 3e5, motos: ['dual'], gar: {}, pil: {}, hay: {}, xp: 0, log: {}, dia: {}, sem: {}, cam: { i: 0, p: [0, 0, 0, 0, 0, 0] }, n: 0 }, e); q.est = { km: 0, seg: 0, vel: 0, cab: 0, aire: 0, pts: 0, gan: 0, per: 0, dra: 0, fug: 0, rut: 0, cai: 0, cam: 0, tot: 0, ...e?.est }; q.motos = q.motos.filter(id => MOTOS.some(m => m.id === id)); if (!q.motos.length) q.motos = ['dual']; return q; };
+export const nueva = e => { const q = Object.assign({ on: 0, plata: 3e5, motos: ['dual'], gar: {}, pil: {}, hay: {}, xp: 0, log: {}, dia: {}, sem: {}, cam: { i: 0, p: [0, 0, 0, 0, 0, 0] }, n: 0 }, e); q.est = { km: 0, seg: 0, vel: 0, cab: 0, aire: 0, pts: 0, gan: 0, per: 0, dra: 0, sub: 0, fug: 0, rut: 0, cai: 0, cam: 0, tot: 0, ...e?.est }; q.motos = q.motos.filter(id => MOTOS.some(m => m.id === id)); if (!q.motos.length) q.motos = ['dual']; return q; };
 export const compro = (e, id, k, v) => !cuesta(id, k, v) || !!e.hay[id]?.includes(k + v);
 const sube = n => 250 * n * (n - 1); // experiencia que pide cada nivel
 export const nivel = xp => { let n = 1; while (sube(n + 1) <= xp) n++; return { n, t: TIT.findLast(q => n >= q[0])[1], f: (xp - sube(n)) / (sube(n + 1) - sube(n)), falta: sube(n + 1) - xp }; };
@@ -32,6 +32,7 @@ export function retos(e, hoy = new Date()) {
 // ---------- trofeos ----------
 export const LOGROS = [
   ['ini', 'Primera ruta', 'Termine una ruta', 5e4, s => s.rut >= 1], ['gan1', 'Primera victoria', 'Gane un mano a mano', 5e4, s => s.gan >= 1], ['gan25', 'Nadie lo alcanza', 'Gane 25 mano a mano', 5e5, s => s.gan >= 25],
+  ['sub1', 'Rey de la montaña', 'Gane una subida de montaña', 1e5, s => s.sub >= 1], ['sub15', 'Nadie sube más rápido', 'Gane 15 subidas de montaña', 5e5, s => s.sub >= 15],
   ['dra1', 'Buena salida', 'Gane en el drag', 5e4, s => s.dra >= 1], ['dra20', 'Rey del drag', 'Gane 20 veces en el drag', 4e5, s => s.dra >= 20], ['fug1', 'Se les fue', 'Escápese de la policía', 1e5, s => s.fug >= 1], ['fug15', 'Fantasma de la Segunda', 'Escápese 15 veces de la policía', 5e5, s => s.fug >= 15],
   ['cab50', 'En una llanta', 'Caballito de 50 m', 5e4, s => s.cab >= 50], ['cab200', 'Buen equilibrio', 'Caballito de 200 m', 25e4, s => s.cab >= 200], ['cab600', 'Maestro del caballito', 'Caballito de 600 m', 8e5, s => s.cab >= 600],
   ['vel150', 'Ciento cincuenta', 'Llegue a 150 km/h', 5e4, s => s.vel >= 150], ['vel200', 'Doscientos', 'Llegue a 200 km/h', 15e4, s => s.vel >= 200], ['vel280', 'Como un avión', 'Llegue a 280 km/h', 4e5, s => s.vel >= 280],
