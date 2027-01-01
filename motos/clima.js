@@ -32,7 +32,8 @@ export function creaClima() {
       for (const o of act) { o.g.updateWorldMatrix(true, false); const W = o.g.matrixWorld, h = o.L / 2 + .3, y = o.moto ? .92 : o.pesado ? .95 : .72, z = o.moto ? [0] : [-.62, .62]; if (!o.g.visible) continue; D.set(1, 0, 0).transformDirection(W); P.setFromMatrixPosition(W).sub(raiz.userData.cam || V(0, 0)).normalize(); const f = -P.dot(D); for (const s of z) { P.set(h, y, s).applyMatrix4(W); if (f > -.1) punto(P, 1.6 + 3.6 * Math.max(0, f) ** 6, 1, .93, .78); P.set(-h, y + .1, s).applyMatrix4(W); if (f < .1) punto(P, .46 + (o.v < o.v0 * .6 ? .18 : 0), .85, .04, .02); } if (k < 24) { ME.makeScale(o.moto ? 13 : 17, 1, o.moto ? 4.5 : 7); MI.makeTranslation(h + .3, .05, 0).multiply(ME).premultiply(W); mancha.setMatrixAt(k++, MI); } }
       for (const f of otros) f(punto); mancha.count = k; mancha.instanceMatrix.needsUpdate = true; for (let i = nb; i < NB; i++) bs[i] = 0; for (const q of ['position', 'c', 's']) gb.attributes[q].needsUpdate = true;
     },
-    cada(dt, cam, al) {
+    cada(dt, cam, al, techo = 0) {
+      gotas.visible = ll > 0 && !techo;
       raiz.userData.cam = cam.position; alto.value = al; if (!ll) return 0; dx.copy(cam.position).sub(antes).divideScalar(Math.max(dt, .008)); if (dx.length() > 90) dx.set(0, 0, 0); antes.copy(cam.position); const B = [26, 15, 26]; U.ca.value.copy(cam.position);
       D.set(1.1, ll === 2 ? -11.5 : -9, .5); P.copy(D).sub(dx); U.v.value.lerp(P, .25); const q = U.c.value; q.x = (q.x - P.x * dt) % B[0]; q.y = (q.y - P.y * dt) % B[1]; q.z = (q.z - P.z * dt) % B[2];
       // relámpagos en el aguacero: destello y después el trueno
