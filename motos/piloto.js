@@ -60,11 +60,11 @@ const cascoTela = (tipo, a) => tela(1024, 724, (x, W, H) => {
   else { P(ne, [-.2, -.16], [.28, -.16], [.28, .18], [-.2, .18]); P(a, [-.2, .02], [-.05, .09], [.0, .18], [.09, .18], [.02, .08], [-.12, -.02]); P(bl, [-.2, .0], [-.06, .05], [-.01, .07], [-.11, -.035], [-.2, -.05]); P(a, [-.06, -.16], [.02, -.02], [.10, -.02], [.16, -.16]); P(bl, [.115, -.02], [.135, -.02], [.195, -.16], [.175, -.16]); }
 });
 
-export function construyePiloto(tipo = 'calle', acento = '#c41a1f', liso = 0, num = '7') {
+export function construyePiloto(tipo = 'calle', acento = '#c41a1f', liso = 0, num = '7', cas = '') {
   const B = materiales(), G = new T.Group(), tronco = new T.Group(), cabeza = new T.Group(); G.add(tronco); tronco.add(cabeza);
   const pis = tipo === 'pista', off = tipo === 'off', N = liso ? 14 : 24, neg = pis ? '#131417' : '#17181b';
   // liso: sin dibujos, para las motos del tráfico
-  const TR = tipo === 'calle' ? null : liso ? mat(off ? acento : neg, .7) : mat('#ffffff', pis ? .46 : .86, 0, { map: trajeTela(tipo, acento, num) }), CA = tipo === 'calle' ? B.casco : liso ? mat(off ? '#1b1e21' : '#eceeec', .25) : mat('#ffffff', .17, 0, { map: cascoTela(tipo, acento) });
+  const TR = tipo === 'calle' ? null : liso ? mat(off ? acento : neg, .7) : mat('#ffffff', pis ? .46 : .86, 0, { map: trajeTela(tipo, acento, num) }), CA = tipo === 'calle' ? B.casco : liso ? mat(off ? '#1b1e21' : '#eceeec', .25) : mat('#ffffff', .17, 0, { map: cascoTela(tipo, cas || acento) });
   const AC = tipo === 'calle' ? B.chaq2 : mat(acento, pis ? .32 : .5), NE = mat('#15161a', .55), BL = mat('#eceeee', .35), HU = mat('#2c2f33', .5);
   const M = { cha: TR || B.chaqueta, pan: TR || B.pantalon, bota: pis ? NE : off ? mat('#1a1b1e', .5) : B.bota, gua: pis ? NE : off ? NE : B.guante };
   const lat = (P, m, n = N) => malla(new T.LatheGeometry(P.map(p => new T.Vector2(p[0], p[1])), n), m), hueso = (...o) => { const g = new T.Group(); g.add(...o); return g; };

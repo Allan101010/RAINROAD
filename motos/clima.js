@@ -7,7 +7,7 @@ export const LLUVIAS = ['Seco', 'Lluvia', 'Aguacero'];
 export const MOJA = [[1, 1, 1, 1, 1], [.74, .90, .76, .80, .80], [.62, .84, .68, .72, .70]], PESA = [[1, 1, 1, 1, 1], [1, 1.1, 1.2, 1.15, 1.35], [1.25, 1.25, 1.4, 1.3, 1.7]];
 
 export function creaClima() {
-  const raiz = new T.Group(), NG = 1700; let noche = 0, ll = 0, ray = 0, prox = 9, trueno = 0;
+  const raiz = new T.Group(), NG = 1700; let antL = null, noche = 0, ll = 0, ray = 0, prox = 9, trueno = 0;
   // gotas: rayitas en una caja que se repite alrededor de la cámara
   const g = new T.InstancedBufferGeometry(), az = new Float32Array(NG * 4); for (let i = 0; i < az.length; i++) az[i] = Math.random(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); g.setAttribute('q', new T.InstancedBufferAttribute(az, 4));
   const U = { c: { value: V(0, 0) }, v: { value: V(0, -9) }, ca: { value: V(0, 0) }, co: { value: new T.Color('#cfd8de') }, a: { value: .3 } }, mg = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: T.DoubleSide,
@@ -25,10 +25,10 @@ export function creaClima() {
   const punto = (p, s, r, gr, b) => { if (nb >= NB) return; bp.set([p.x, p.y, p.z], nb * 3); bc.set([r, gr, b], nb * 3); bs[nb++] = s; };
   return {
     raiz, punto, get noche() { return noche; }, get ll() { return ll; }, get luzP() { return noche ? .16 : 1; },
-    pon(n, l) { noche = n ? 1 : 0; ll = l; mojado.value = l ? l === 2 ? 1 : .8 : 0; gotas.visible = !!l; g.instanceCount = l === 2 ? NG : 750; U.a.value = (l === 2 ? .85 : .7) * (n ? .8 : 1); U.co.value.set(n ? '#8795a3' : '#dbe3e8'); faro.visible = brillo.visible = !!n; faro.intensity = n ? 150 : 0; mancha.visible = !!n; prox = 8; },
+    pon(n, l) { noche = n ? 1 : 0; ll = l; mojado.value = l ? l === 2 ? 1 : .8 : 0; gotas.visible = !!l; g.instanceCount = l === 2 ? NG : 750; U.a.value = (l === 2 ? .85 : .7) * (n ? .8 : 1); U.co.value.set(n ? '#8795a3' : '#dbe3e8'); faro.visible = brillo.visible = !!n; faro.intensity = n ? 150 : 0; antL = 0; mancha.visible = !!n; prox = 8; },
     // luces de la moto propia y del tráfico
     luces(moto, S, act, otros = []) { for (const k of moto.userData.kit || []) k.visible = !!noche;
-      if (!noche) return; nb = 0; const m = moto.userData.m, M = moto.matrixWorld; moto.updateWorldMatrix(true, false); faro.position.set(m.L * .78 + .12, 2.3, 0).applyMatrix4(M); faro.target.position.set(m.L + 20, .1, 0).applyMatrix4(M); let k = 0; P.set(-.33, .86, 0).applyMatrix4(M); punto(P, .34 + (S.ax < -2 ? .22 : 0), .9, .05, .03);
+      if (!noche) return; nb = 0; { const l = moto.userData.luz; if (l !== antL) { antL = l; faro.color.set(l ? l[0] : '#fff1d8'); faro.intensity = 150 * (l ? l[1] : 1); } } const m = moto.userData.m, M = moto.matrixWorld; moto.updateWorldMatrix(true, false); faro.position.set(m.L * .78 + .12, 2.3, 0).applyMatrix4(M); faro.target.position.set(m.L + 20, .1, 0).applyMatrix4(M); let k = 0; P.set(-.33, .86, 0).applyMatrix4(M); punto(P, .34 + (S.ax < -2 ? .22 : 0), .9, .05, .03);
       for (const o of act) { o.g.updateWorldMatrix(true, false); const W = o.g.matrixWorld, h = o.L / 2 + .3, y = o.moto ? .92 : o.pesado ? .95 : .72, z = o.moto ? [0] : [-.62, .62]; if (!o.g.visible) continue; D.set(1, 0, 0).transformDirection(W); P.setFromMatrixPosition(W).sub(raiz.userData.cam || V(0, 0)).normalize(); const f = -P.dot(D); for (const s of z) { P.set(h, y, s).applyMatrix4(W); if (f > -.1) punto(P, 1.6 + 3.6 * Math.max(0, f) ** 6, 1, .93, .78); P.set(-h, y + .1, s).applyMatrix4(W); if (f < .1) punto(P, .46 + (o.v < o.v0 * .6 ? .18 : 0), .85, .04, .02); } if (k < 24) { ME.makeScale(o.moto ? 13 : 17, 1, o.moto ? 4.5 : 7); MI.makeTranslation(h + .3, .05, 0).multiply(ME).premultiply(W); mancha.setMatrixAt(k++, MI); } }
       for (const f of otros) f(punto); mancha.count = k; mancha.instanceMatrix.needsUpdate = true; for (let i = nb; i < NB; i++) bs[i] = 0; for (const q of ['position', 'c', 's']) gb.attributes[q].needsUpdate = true;
     },
