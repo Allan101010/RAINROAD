@@ -92,6 +92,32 @@ export const RESENAS = {
   ],
   "juego": "Fuerza inmediata pero controlable, y va plantada en lo rápido."
  },
+ "crf450l": {
+  "bien": [
+   "Buena fuerza abajo y en media, casi como la de motocross",
+   "Viaja cómoda a 110 km/h y vibra poco",
+   "Suspensión muy larga: se traga los huecos"
+  ],
+  "mal": [
+   "Se apaga arriba: corta cerca de 9 mil",
+   "El peso se siente en los trillos cerrados",
+   "Poco cómoda en viajes largos"
+  ],
+  "juego": "Empuja parejo desde abajo y no gana nada estirándola. Seis marchas largas, suave en el lastre y legal para la calle."
+ },
+ "banshee": {
+  "bien": [
+   "Entre más duro se maneja, mejor trabaja",
+   "Golpe fuerte de potencia de media para arriba",
+   "Suspensión suave y predecible, y buenos frenos de disco"
+  ],
+  "mal": [
+   "Casi no tiene fuerza abajo",
+   "Hay que llevarlo siempre en vueltas",
+   "Ajustar la cadena es un fastidio"
+  ],
+  "juego": "Dormido abajo de 5 mil y despierta de golpe cerca de 6 mil. No se acuesta: dobla plano, sobre las cuatro llantas."
+ },
  "yz450": {
   "bien": [
    "El golpe de abajo a media no tiene igual en su clase",

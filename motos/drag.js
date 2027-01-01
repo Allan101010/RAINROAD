@@ -27,7 +27,7 @@ export function creaTira(RU, E) {
 }
 const fp = m => parseFloat(m.dato.split(' · ')[2]) / (m.peso + 80);
 // en tierra compiten las de tierra; en calle, las de calle y doble propósito (las de motocross solo contra otra de motocross o en el drag)
-export const parejo = (m, donde) => { const L = MOTOS.filter(q => q !== m && (!donde || (donde === 'tierra' ? !q.calle : !q.cross || m.cross))).sort((a, b) => Math.abs(Math.log(fp(a) / fp(m))) - Math.abs(Math.log(fp(b) / fp(m)))).slice(0, 3); return L[Math.random() * L.length | 0]; };
+export const parejo = (m, donde) => { const L = MOTOS.filter(q => q.id !== m.id && (!donde || (donde === 'tierra' ? !q.calle : !q.cross && !q.quad || m.cross || m.quad))).sort((a, b) => Math.abs(Math.log(fp(a) / fp(m))) - Math.abs(Math.log(fp(b) / fp(m)))).slice(0, 3); return L[Math.random() * L.length | 0]; };
 // quien corre al lado: la misma mecánica, en línea recta, con reacción y cambios de persona
 export function creaRival(m, RU) {
   const M = materiales(), a = M.casco.color.clone(), b = M.casco2.color.clone(), g = new T.Group(), moto = construyeMoto(m, 1 % m.colores.length), pil = construyePiloto(); M.casco.color.copy(a); M.casco2.color.copy(b); g.add(moto, pil); const { sal, lat } = RU.drag, y = RU.punto(sal).y;
