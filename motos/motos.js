@@ -443,6 +443,7 @@ function arma(m, iCol, num) {
 
   M.casco.color.set(dual && !iCol ? '#1b1e21' : '#eceeec'); M.casco2.color.set(dual && !iCol ? '#2c7a58' : '#c8371e');
   raiz.userData = { m, gira, baja, eje, bas, rd, rt, puno: s => gp(s), cab, av, pies: s => V(pu ? .50 : .565, .385, s * .165), cadera: V(pu ? .37 : dual ? .44 : .36, sa + (dual ? .075 : .10)), adel: pu ? .16 : 0, des, kit };
+  if (dual) { const [mt, pinta] = relojDu(), p = malla(new T.PlaneGeometry(.132, .060), mt), g = new T.Group(); p.castShadow = false; p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(0, 0, 1), V(1, 0, 0), V(0, 1, 0))); p.position.set(0, .0178, 0); g.add(p); g.position.set(1.055, 1.040, 0); g.rotation.z = .55; des.add(g); raiz.userData.tablero = pinta; }
   return raiz;
 }
 // ---------- Yamaha Banshee 350: cuadraciclo, hecho con las fotos ----------
@@ -564,6 +565,12 @@ function construyeYZ(m, iCol) {
   raiz.userData = { m, gira, baja, eje, bas, rd, rt, puno: gp, cab, av, pies: s => V(.405, .385, s * .165), cadera: V(.385, 1.045), adel: .05, des, kit }; return raiz;
 }
 // ---------- Honda CRF450L: medidas sacadas de la foto de perfil ----------
+function relojDu() { // pantalla de la Dual: barra de vueltas arriba, velocidad, marcha y gasolina
+  const W = 396, H = 180, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; let an = '';
+  const pinta = (v, n, mar = 1, rpm = 0) => { const k = Math.round(v * 3.6), b = Math.round(Math.min(12000, rpm) / 500), q = k + '|' + n + mar + '|' + b; if (q === an) return; an = q; x.fillStyle = '#0d1114'; x.fillRect(0, 0, W, H); for (let i = 0; i < 24; i++) { x.fillStyle = i < b ? i > 18 ? '#ff5a45' : '#e9f2ee' : '#27302f'; x.fillRect(18 + i * 15.2, 14, 11, 20 + i * .5); }
+    x.fillStyle = '#e9f2ee'; x.textBaseline = 'alphabetic'; x.textAlign = 'right'; x.font = 'bold 108px Arial'; x.fillText(k, 238, 142); x.textAlign = 'left'; x.font = 'bold 22px Arial'; x.fillText('km/h', 248, 142); x.textAlign = 'center'; x.font = 'bold 70px Arial'; x.fillStyle = n ? '#3dff70' : '#e9f2ee'; x.fillText(n ? 'N' : mar, 346, 116); for (let i = 0; i < 6; i++) { x.fillStyle = i < 5 ? '#8fd3b0' : '#27302f'; x.fillRect(18 + i * 22, 156, 18, 10); } t.needsUpdate = true; };
+  pinta(0, true); return [new T.MeshBasicMaterial({ map: t, toneMapped: false }), pinta];
+}
 function relojCL() { // pantalla gris angosta: velocidad, total y hora
   const W = 360, H = 96, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; let an = '';
   const pinta = (v, n) => { const k = Math.round(v * 3.6), q = k + '' + n; if (q === an) return; an = q; x.fillStyle = '#14161a'; x.fillRect(0, 0, W, H); x.fillStyle = '#c3d0c8'; x.fillRect(22, 8, 226, 80); x.fillStyle = '#12161a'; x.textBaseline = 'middle'; x.textAlign = 'right'; x.font = 'italic bold 70px Arial'; x.fillText(k, 132, 52); x.textAlign = 'left'; x.font = 'bold 15px Arial'; x.fillText('km/h', 137, 74); x.font = 'bold 11px Arial'; x.fillText('TOTAL', 142, 18); x.font = 'italic bold 20px Arial'; x.fillText('450', 196, 30); x.fillRect(172, 48, 76, 2); x.font = 'italic bold 24px Arial'; x.fillText('12:41', 178, 68);
