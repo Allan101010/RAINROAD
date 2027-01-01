@@ -62,8 +62,8 @@ export const MOTOS = [
     prim: 2.357, fin: 3.923, caja: [2.357, 1.706, 1.333, 1.09, .917, .80], ral: 1600, corte: 8950, sube: 8000, baja: 3700, cda: .62, inercia: .75, freno: 8.8,
     colores: [{ n: 'Roja', a: '#dc1a20', b: '#2036a8', c: '#f6f6f4' }, { n: 'Roja y azul', a: '#dc1a20', b: '#1d3fae', c: '#f6f6f4', hrc: 1 }] },
   { id: 'banshee', quad: true, ca: { ra: 1, hu: .7, mor: 14, cab: 1.12, vi: [6500, .7] }, nom: 'Yamaha Banshee 350', dato: '347 cc · 2 tiempos · 34 hp · 187 kg', ciclo: 2, peso: 187, L: 1.28, Rd: .265, Rt: .250, asiento: .80, mu: [.84, .72, .64, .50, .84], fm: 2.2,
-    par: [[1000, 9], [2500, 15], [4000, 19], [5000, 22.5], [6000, 29], [7000, 33], [8000, 31], [8500, 28.5], [9200, 20], [9800, 10]],
-    prim: 2.87, fin: 2.93, caja: [2.571, 1.778, 1.318, 1.083, .962, .889], ral: 1500, corte: 9400, sube: 8600, baja: 5200, cda: .72, inercia: .6, freno: 8.2,
+    par: [[1000, 9], [2500, 15], [4000, 19], [5000, 22.5], [6000, 29], [7000, 33], [8000, 31], [8500, 28.5], [9200, 25], [9800, 20.5], [10400, 10]],
+    prim: 2.87, fin: 2.93, caja: [2.571, 1.778, 1.318, 1.083, .962, .889], ral: 1700, corte: 10300, sube: 9500, baja: 5600, cda: .72, inercia: .6, freno: 8.2,
     colores: [{ n: 'Azul', a: '#1426c4', b: '#d4d9de', c: '#f6f6f4', d: '#1426c4', t: '#1426c4' }, { n: 'Blanca y azul', a: '#f1f2f2', b: '#d3202a', c: '#1c49c0', d: '#1f4fd0', t: '#f1f2f2' }] }];
 // llantas a escoger: las que no son de calle también pueden llevar llanta lisa. Agarra más en asfalto y pierde en tierra
 export const cambiaLlanta = m => !m.calle, conLlantas = (m, lisa) => lisa && cambiaLlanta(m) ? { ...m, lisa: 1, mu: m.mu ? [m.quad ? 1.0 : Math.min(1.14, m.mu[0] + .15), m.mu[1] * .84, m.mu[2] * .76, m.mu[3] * .58, m.mu[4] * .80] : [1.12, .58, .48, .26, .62] } : m;
