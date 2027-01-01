@@ -67,7 +67,7 @@ function aliviana(L, celda) {
   return R;
 }
 const ROPA = [['#eceeec', '#c8371e', '#33373c'], ['#1b1e21', '#8f959b', '#22262b'], ['#b3271e', '#f0f0ee', '#2b3138'], ['#1f3f8f', '#eceeec', '#3a4048'], ['#f0b81e', '#1b1e21', '#2a2d31'], ['#eceeec', '#2c7a58', '#4a4f45']];
-function copia(m, iCol, ropa) {
+export function copia(m, iCol, ropa) {
   const MT = materiales(), c0 = MT.casco.color.clone(), c1 = MT.casco2.color.clone(), moto = construyeMoto(m, iCol), pil = construyePiloto(); MT.casco.color.copy(c0); MT.casco2.color.copy(c1); pil.userData.pose(moto, { adel: .44 });
   const rojo = mt('#a5120f', .3, 0, { emissive: '#ff2010', emissiveIntensity: .12 }), otra = (k, c) => { const q = MT[k].clone(); q.color.set(c); return q; }, W = new Map([[MT.rojo, rojo], [MT.casco, otra('casco', ropa[0])], [MT.casco2, otra('casco2', ropa[1])], [MT.chaqueta, otra('chaqueta', ropa[2])]]); rojo.userData.suyo = 1;
   const chico = q => { const f = q.map.image, k = Math.min(1, 768 / f.width), c = document.createElement('canvas'); c.width = f.width * k; c.height = f.height * k; c.getContext('2d').drawImage(f, 0, 0, c.width, c.height); const t = new T.CanvasTexture(c), n = q.clone(); t.colorSpace = q.map.colorSpace; t.anisotropy = 4; n.map = t; if (n.emissiveMap) n.emissiveMap = t; n.userData.perfil = q.userData.perfil; q.map.dispose(); return n; };
@@ -86,8 +86,8 @@ export function creaTrafico() {
   const una = () => { if (!banco) arma(); if (!cola.length) return 0; const i = cola.shift(), m = MOTOS[i], o = copia(m, Math.random() * m.colores.filter(c => !c.pol).length | 0, ropas[hechas++ % ropas.length]); o.cual = i; o.g.visible = false; raiz.add(o.g); banco.push(o); return 1; };
   const quita = o => { o.uso = 0; o.g.visible = false; act = act.filter(q => q !== o); };
   const vacia = () => { for (const o of act.slice()) quita(o); prox = [0, 0]; lleno = 0; cerca = null; };
-  const carril = o => o.d * (o.moto ? 1.35 : o.pesado ? 1.78 : 1.68);
-  const mete = (d, s) => { if (s < 8 || s > RU.via.L - 8 || act.some(o => o.d === d && Math.abs(o.s - s) < 34 + o.L)) return 0; const r = Math.random(), t = r < .30 ? 'moto' : r < .66 ? 'carro' : r < .80 ? 'bus' : 'camion', L = banco.filter(o => !o.uso && (t === 'carro' ? /sedan|suv|pickup/.test(o.t) : o.t === t && o.cual !== mia)); if (!L.length) return 0; const o = L[Math.random() * L.length | 0], [a, b] = CRUC[o.t]; Object.assign(o, { uso: 1, d, s, v0: azar(a, b) * esc, lat: 0, adel: 0, esp: 0, quieto: 0, pito: 0, antes: null, par: 0 }); o.lat = carril(o); o.v = tope(o, 99); o.g.visible = true; act.push(o); pinta(o); return 1; };
+  const carril = o => RU.ANCHO > 4 ? o.d * RU.ANCHO * (o.fila ? .75 : .26) : o.d * (o.moto ? 1.35 : o.pesado ? 1.78 : 1.68); // en la ciudad hay dos carriles por lado
+  const mete = (d, s) => { if (s < 8 || s > RU.via.L - 8 || act.some(o => o.d === d && Math.abs(o.s - s) < (RU.ANCHO > 4 ? 20 : 34) + o.L)) return 0; const r = Math.random(), t = r < .30 ? 'moto' : r < .66 ? 'carro' : r < .80 ? 'bus' : 'camion', L = banco.filter(o => !o.uso && (t === 'carro' ? /sedan|suv|pickup/.test(o.t) : o.t === t && o.cual !== mia)); if (!L.length) return 0; const o = L[Math.random() * L.length | 0], [a, b] = CRUC[o.t]; Object.assign(o, { uso: 1, d, s, v0: azar(a, b) * esc, lat: 0, adel: 0, esp: 0, quieto: 0, pito: 0, antes: null, par: 0, fila: Math.random() < .5 || t === 'bus' ? 1 : 0 }); o.lat = carril(o); o.v = tope(o, 99); o.g.visible = true; act.push(o); pinta(o); return 1; };
   // velocidad que permiten las curvas que vienen y la cuesta
   const tope = (o, v) => { const w = RU.via, i = Math.round(o.s / w.D), ac = o.pesado ? 1.5 : 2.3; let m = Math.min(v, o.v0); for (let n = 0; n <= 22; n++) { const k = Math.abs(w.k[lim(i + o.d * n, 0, w.N - 1)]); if (k > .002) m = Math.min(m, Math.sqrt(ac / k + 3.2 * n * w.D)); } const pe = (w.y[lim(i + 4, 0, w.N - 1)] - w.y[lim(i - 4, 0, w.N - 1)]) / (8 * w.D) * o.d; return Math.max(3.2, m * (1 - lim(pe * (o.pesado ? 3.4 : 1.1), -.05, .45))); };
   const A = V(0, 0), B = V(0, 0);
@@ -104,14 +104,14 @@ export function creaTrafico() {
     golpe(o) { o.par = 4.5; },
     cada(dt, J, n) { // J: { s, lat, v (a lo largo de la vía), d (hacia dónde mira), caida }
       if (!banco) arma(); cerca = null; if (!n) { if (act.length) vacia(); return; }
-      const [nE, nM] = n === 2 ? [5, 4] : [3, 2], d = J.d, ve = act.filter(o => o.d !== d).length, mi = act.length - ve; prox[0] -= dt; prox[1] -= dt;
+      const mas = RU.ANCHO > 4 ? 2 : 0, [nE, nM] = n === 2 ? [5 + mas, 4 + mas] : [3 + mas, 2 + mas], d = J.d, ve = act.filter(o => o.d !== d).length, mi = act.length - ve; prox[0] -= dt; prox[1] -= dt;
       if (!lleno) { lleno = 1; for (let i = 0; i < 9 && act.filter(o => o.d !== d).length < nE; i++) mete(-d, J.s + d * azar(110, 390)); for (let i = 0; i < 9 && act.filter(o => o.d === d).length < nM; i++) mete(d, J.s + d * azar(85, 330)); }
       if (ve < nE && prox[0] <= 0) prox[0] = mete(-d, J.s + d * azar(310, 400)) ? azar(1, n === 2 ? 3 : 6) : .5;
       if (mi < nM && prox[1] <= 0) { const atras = J.v < 11 && Math.random() < .5; prox[1] = mete(d, J.s + d * (atras ? -azar(110, 135) : azar(270, 390))) ? azar(2, n === 2 ? 5 : 9) : .5; }
       let mejor = 1e9; for (const o of act.slice()) {
         let vt = tope(o, 99), fr = 0; o.par = Math.max(0, o.par - dt);
         const frena = (g, v) => { vt = Math.min(vt, g < 2.2 ? 0 : Math.sqrt(Math.max(0, v) ** 2 + 2 * 3.2 * Math.max(0, g - 3.5))); };
-        for (const q of act) if (q !== o && q.d === o.d) { const u = (q.s - o.s) * o.d - (q.L + o.L) / 2; if (u > -4 && (q.s - o.s) * o.d > 0 && u < 90) frena(u, q.v); }
+        for (const q of act) if (q !== o && q.d === o.d && Math.abs(q.lat - o.lat) < 2.2) { const u = (q.s - o.s) * o.d - (q.L + o.L) / 2; if (u > -4 && (q.s - o.s) * o.d > 0 && u < 90) frena(u, q.v); }
         const u = (J.s - o.s) * o.d, g = u - o.L / 2 - 1.0, enV = Math.abs(J.lat) < RU.ANCHO + .7, tapa = enV && u > 0 && Math.abs(J.lat - o.lat) < o.W / 2 + .6, vj = J.v * o.d * d; let la = carril(o);
         if (tapa && !o.adel && g < 90) { frena(g, vj); if (vj < 0 && g < 60 || g < 14 && vj < 3) { if (o.pito <= 0) { o.pito = azar(2.6, 5); o.toca = 1; } if (vj < 0) la = o.d * Math.min(RU.ANCHO - o.W / 2 - .05, Math.abs(la) + .35); } }
         // si uno va muy lento o está parado, espera un momento y lo pasa por el otro carril
