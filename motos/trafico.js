@@ -83,7 +83,7 @@ const CRUC = { sedan: [14.5, 19], suv: [14, 19], pickup: [13, 18], bus: [11, 13.
 export function creaTrafico() {
   const raiz = new T.Group(), cola = MOTOS.map((m, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map(q => q[1]), ropas = ROPA.slice().sort(() => Math.random() - .5); let hechas = 0, mia = -1, banco = null, act = [], RU = null, esc = 1, prox = [0, 0], cerca = null, lleno = 0;
   const arma = () => { banco = FLOTA.map(([t, c, x]) => { const P = mt(c, .28, .25), rojo = mt('#a5120f', .3, 0, { emissive: '#ff2010', emissiveIntensity: .12 }), h = HACE[t](P, rojo, x), g = new T.Group(); g.add(fusiona(h.G), ...h.ejes); g.visible = false; g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); raiz.add(g); return { ...h, g, t, rojo, uso: 0 }; }); };
-  const una = () => { if (!banco) arma(); if (!cola.length) return 0; const i = cola.shift(), m = MOTOS[i], o = copia(m, Math.random() * m.colores.length | 0, ropas[hechas++ % ropas.length]); o.cual = i; o.g.visible = false; raiz.add(o.g); banco.push(o); return 1; };
+  const una = () => { if (!banco) arma(); if (!cola.length) return 0; const i = cola.shift(), m = MOTOS[i], o = copia(m, Math.random() * m.colores.filter(c => !c.pol).length | 0, ropas[hechas++ % ropas.length]); o.cual = i; o.g.visible = false; raiz.add(o.g); banco.push(o); return 1; };
   const quita = o => { o.uso = 0; o.g.visible = false; act = act.filter(q => q !== o); };
   const vacia = () => { for (const o of act.slice()) quita(o); prox = [0, 0]; lleno = 0; cerca = null; };
   const carril = o => o.d * (o.moto ? 1.35 : o.pesado ? 1.78 : 1.68);
