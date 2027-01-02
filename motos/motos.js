@@ -65,7 +65,14 @@ export const MOTOS = [
   { id: 'banshee', quad: true, ca: { ra: 1, hu: .7, mor: 14, cab: 1.12, vi: [6500, .7] }, nom: 'Yamaha Banshee 350', dato: '347 cc · 2 tiempos · 34 hp · 187 kg', ciclo: 2, peso: 187, L: 1.28, Rd: .265, Rt: .250, asiento: .80, mu: [.84, .72, .64, .50, .84], fm: 2.2,
     par: [[1000, 9], [2500, 15], [4000, 19], [5000, 22.5], [6000, 29], [7000, 33], [8000, 31], [8500, 28.5], [9200, 25], [9800, 20.5], [10400, 10]],
     prim: 2.87, fin: 2.93, caja: [2.571, 1.778, 1.318, 1.083, .962, .889], ral: 1700, corte: 10300, sube: 9500, baja: 5600, cda: .72, inercia: .6, freno: 8.2,
-    colores: [{ n: 'Azul', a: '#1426c4', b: '#d4d9de', c: '#f6f6f4', d: '#1426c4', t: '#1426c4' }, { n: 'Blanca y azul', a: '#f1f2f2', b: '#d3202a', c: '#1c49c0', d: '#1f4fd0', t: '#f1f2f2' }] }];
+    colores: [{ n: 'Azul', a: '#1426c4', b: '#d4d9de', c: '#f6f6f4', d: '#1426c4', t: '#1426c4' }, { n: 'Blanca y azul', a: '#f1f2f2', b: '#d3202a', c: '#1c49c0', d: '#1f4fd0', t: '#f1f2f2' }] },
+  // 450MT MY26. Par máximo y dimensiones de fábrica, relaciones y curva interpolada para el juego.
+  { id: 'mt450', nom: 'CFMOTO 450MT', dato: '449.5 cc · 2 cilindros · 44 hp · 185 kg', ciclo: 4, aventura: true,
+    ca: { ra: .98, hu: 1.28, mor: 14, cab: .88, vi: [7700, .55] }, peso: 185, L: 1.505, Rd: .348, Rt: .333, asiento: .82, mu: [1.04, .69, .63, .45, .77], fm: 7,
+    par: [[1000, 18], [2000, 27], [3500, 35], [5000, 41], [5500, 43], [6250, 44], [7200, 42.6], [8500, 36.5], [9400, 30], [10000, 18]],
+    prim: 2.03, fin: 3.36, caja: [2.93, 2.056, 1.619, 1.333, 1.154, 1.037], ral: 1450, corte: 9800, sube: 8700, baja: 3400, cda: .57, inercia: .87, freno: 9.1,
+    colores: [{ n: 'Turquesa y fucsia', a: '#00b9ed', b: '#e0e4e8', c: '#ff0063', as: '#202126', aro: '#17191d' },
+              { n: 'Plata y amarillo', a: '#aeb6c1', b: '#b9c1ca', c: '#ebff00', as: '#202126', aro: '#17191d' }] }];
 // llantas a escoger: las que no son de calle también pueden llevar llanta lisa. Agarra más en asfalto y pierde en tierra
 export const cambiaLlanta = m => !m.calle, conLlantas = (m, lisa) => lisa && cambiaLlanta(m) ? { ...m, lisa: 1, mu: m.mu ? [m.quad ? 1.0 : Math.min(1.14, m.mu[0] + .15), m.mu[1] * .84, m.mu[2] * .76, m.mu[3] * .58, m.mu[4] * .80] : [1.12, .58, .48, .26, .62] } : m;
 
@@ -203,6 +210,15 @@ function pintura(m, col) {
     } else if (m.id === 'nk675') {
       pol(col.b, [[.38, .68], [.40, .770], [.53, .806], [.70, .818], [.868, .890], [1.045, .892], [1.130, .872], [1.200, .838], [1.330, .768], [1.330, .68], [1.02, .78], [.868, .755], [.62, .68]]); pol(col.co, [[-.16, 1.02], [.20, 1.02], [.20, .84], [-.16, .84]]);
       txt('CFMOTO', .868, .942, .029, col.a === '#eef0f1' ? '#1c1f22' : '#dfe3e6', -.10, '900', 0, 1.75); txt('NK', 1.200, .795, .054, col.t, -.47, 'italic 900', 0, 1.5); txt('675', 1.118, .832, .026, col.t, -.47, 'italic 900', 0, 1.3); pol(col.c, [[1.262, .782], [1.285, .764], [1.262, .750]]); txt('NK', .020, .958, .030, col.co === '#eef0f1' ? '#1c1f22' : '#c9ced2', -.30, 'italic 900');
+    } else if (m.id === 'mt450') {
+      const tinta = '#11141a';
+      x.fillStyle = col.b; x.fillRect(0, 0, W, H);
+      pol(tinta, [[.94,.89],[1.31,1.12],[1.36,1.12],[1.02,.89],[1.14,.54],[1.03,.57]]);
+      pol('#555a60', [[1.045,.884],[1.12,.94],[1.205,.61],[1.15,.59]]);
+      pol(col.c, [[1.093,.952],[1.12,.966],[1.206,.643],[1.185,.615]]);
+      txt('450', 1.131, .772, .044, '#fff', -1.29);
+      txt('MT', 1.206, .902, .116, tinta, -.10, 'italic 1000', null, 1.3);
+      txt('CFMOTO', 1.241, 1.005, .021, tinta, -.16, 'bold');
     } else if (m.id === 't700') { // tapas laterales claras, franja celeste y las letras grandes del alerón
       const K = '#15171a', le = (s, px, py, h, an, C, ro = 0, f = '900') => { x.save(); x.translate(X(px), Y(py)); x.rotate((izq ? 1 : -1) * ro); x.font = f + ' 100px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.scale(an * E / x.measureText(s).width, h * E / 72); x.fillStyle = C; x.fillText(s, 0, 5); x.restore(); };
       pol(col.b, [[-.5, 1.2], [.56, 1.2], [.56, .4], [-.5, .4]]); le('YAMAHA', .045, .892, .020, .085, col.pol ? col.c : K, -.30, 'italic 900');
@@ -251,9 +267,9 @@ let LISA = 0; function rueda(R, ancho, disc, tras, aire, calle, tono, doble, fil
 // une las mallas quietas de un grupo por material: menos trabajo para la tarjeta gráfica
 // piezas del garaje: KIT es lo guardado de la moto que se está armando (null = de fábrica). MF marca los últimos n objetos como parte de la mufla
 let KIT = null, UL = null; const MF = n => { for (const o of UL.children.slice(n)) o.userData.pz = 1; };
-const PUN = { dual: 1.105, dt200: 1.062, dt175: 1.085, pulsar: 1.005, nk675: 1.072, cb650: 1.085, ktm390: 1.030, h2: .94, mt09: 1.095, t700: 1.170, crf450l: 1.232 };
+const PUN = { dual: 1.105, dt200: 1.062, dt175: 1.085, pulsar: 1.005, nk675: 1.072, cb650: 1.085, ktm390: 1.030, h2: .94, mt09: 1.095, mt450: 1.170, t700: 1.170, crf450l: 1.232 };
 // muflas: de dónde sale [x, y, z], cuánto sube, cuánto se abre, largo, radio y, si la de fábrica iba abajo, el tubo que la une
-const MUF = { dual: [[.335, .575, .135, .58, .05, .44, .050]], dt200: [[.245, .718, .104, .262, .03, .34, .036]], dt175: [[.100, .733, -.130, .20, -.03, .36, .036]], pulsar: [[.350, .298, .172, .32, .03, .42, .050]], crf450: [[.303, .657, .112, .49, .05, .38, .052]], crf450d: [[.303, .657, .112, .49, .05, .40, .050], [.303, .657, -.112, .49, -.05, .40, .050]], yz450: [[.292, .628, .112, .49, .05, .44, .050]], crf450l: [[.312, .626, .118, .43, .08, .44, .050]], h2: [[.49, .212, .163, .56, .09, .40, .055]], t700: [[.300, .400, .185, .60, .05, .48, .054]], banshee: [[.16, .640, .150, .17, .06, .36, .042], [.16, .640, -.150, .17, -.06, .36, .042]],
+const MUF = { dual: [[.335, .575, .135, .58, .05, .44, .050]], dt200: [[.245, .718, .104, .262, .03, .34, .036]], dt175: [[.100, .733, -.130, .20, -.03, .36, .036]], pulsar: [[.350, .298, .172, .32, .03, .42, .050]], crf450: [[.303, .657, .112, .49, .05, .38, .052]], crf450d: [[.303, .657, .112, .49, .05, .40, .050], [.303, .657, -.112, .49, -.05, .40, .050]], yz450: [[.292, .628, .112, .49, .05, .44, .050]], crf450l: [[.312, .626, .118, .43, .08, .44, .050]], h2: [[.49, .212, .163, .56, .09, .40, .055]], mt450: [[.300, .400, .185, .66, .05, .46, .054]], t700: [[.300, .400, .185, .60, .05, .48, .054]], banshee: [[.16, .640, .150, .17, .06, .36, .042], [.16, .640, -.150, .17, -.06, .36, .042]],
   nk675: [[.34, .262, .165, .52, .07, .32, .050, [.50, .215, .100]]], cb650: [[.34, .268, .165, .50, .07, .32, .050, [.52, .205, .100]]], mt09: [[.35, .262, .165, .52, .07, .31, .050, [.50, .215, .100]]], ktm390: [[.38, .262, .155, .50, .07, .30, .046, [.555, .230, .098]]] };
 function mufla(t, [x, y, z, a, ab, l, r, de]) { // 1: ovalada de carbono; 2: redonda de titanio quemado
   const G = new T.Group(), g = new T.Group(), ac = tinte('#aeb3b6', .24, .95), ne = tinte('#0b0c0d', .9); g.position.set(x, y, z); g.rotation.set(0, 0, 0); g.rotation.order = 'YZX'; g.rotation.y = Math.PI + Math.sign(z) * Math.abs(ab); g.rotation.z = a; l *= t === 2 ? .88 : 1;
@@ -280,7 +296,7 @@ let NPL = 219; export function construyeMoto(m, iCol = 0, num = 0) {
 }
 function arma(m, iCol, num) {
   LISA = m.lisa || 0; NPL = num || 107 + (MOTOS.findIndex(q => q.id === m.id) * 271 + iCol * 97) % 880;
-  if (m.id === 'pulsar') return construyePul(m, iCol); if (m.id === 'ktm390') return construyeKT(m, iCol); if (m.id === 'crf450l') return construyeCL(m, iCol); if (m.id === 'yz450') return construyeYZ(m, iCol); if (m.id === 'crf450') return construyeCR(m, iCol); if (m.quad) return construyeBA(m, iCol); if (m.id === 't700') return construyeT7(m, iCol); if (m.id === 'cb650') return construyeCB(m, iCol); if (m.id === 'nk675') return construyeNK(m, iCol); if (m.id === 'mt09') return construyeMT(m, iCol); if (m.id === 'h2') return construyeH2(m, iCol); if (m.id === 'dt200') return construyeDT(m, iCol); if (m.id === 'dt175') return construyeDT1(m, iCol);
+  if (m.id === 'pulsar') return construyePul(m, iCol); if (m.id === 'ktm390') return construyeKT(m, iCol); if (m.id === 'crf450l') return construyeCL(m, iCol); if (m.id === 'yz450') return construyeYZ(m, iCol); if (m.id === 'crf450') return construyeCR(m, iCol); if (m.quad) return construyeBA(m, iCol); if (m.id === 't700' || m.id === 'mt450') return construyeAventura(m, iCol); if (m.id === 'cb650') return construyeCB(m, iCol); if (m.id === 'nk675') return construyeNK(m, iCol); if (m.id === 'mt09') return construyeMT(m, iCol); if (m.id === 'h2') return construyeH2(m, iCol); if (m.id === 'dt200') return construyeDT(m, iCol); if (m.id === 'dt175') return construyeDT1(m, iCol);
   const M = materiales(), col = m.colores[iCol], P = pintura(m, col); P.userData.perfil = 1;
   const raiz = new T.Group(), { L, Rd, Rt } = m, dual = m.id === 'dual', dt2 = m.id === 'dt200', dt1 = m.id === 'dt175', pul = m.id === 'pulsar', nk = m.id === 'nk675', cb = m.id === 'cb650', kt = m.id === 'ktm390', nak = nk || cb || kt, cx = !!m.cross, yz = m.id === 'yz450', pu = pul || nak, fin = dt1 || pul, bj = pu ? -.075 : 0, av = pu ? .44 : .47, sn = Math.sin(av), cs = Math.cos(av);
   const eje = V(-sn, cs), enEje = (y, f = .035) => V(L - f * cs - (y - Rd - f * sn) * Math.tan(av), y); // punto del eje de dirección a esa altura
@@ -1389,25 +1405,75 @@ function relojT7() { // pantalla parada con la barra de vueltas de abajo hacia a
     tx(k, 244, 288, 64, '#fff', 'right', ''); tx('km/h', 250, 306, 15, '#dfe5ea', 'left', ''); const h = x.createLinearGradient(140, 0, 220, 0); h.addColorStop(0, 'rgba(28,40,255,0)'); h.addColorStop(.5, '#2030ff'); h.addColorStop(1, 'rgba(28,40,255,0)'); x.fillStyle = h; x.fillRect(138, 334, 84, 66); for (const [a, p, r] of [[100, 'TCS', 'OFF'], [180, 'ABS', 'OFF'], [258, 'PWR-1', 'SPORT']]) { tx(p, a, 362, 15, '#eef2f5'); tx(r, a, 384, 17, '#eef2f5'); } tx('YAMAHA', 180, 420, 19, '#eef2f5'); t.needsUpdate = true; };
   pinta(0, true); return [new T.MeshBasicMaterial({ map: t, toneMapped: false, alphaTest: .5 }), pinta];
 }
-function construyeT7(m, iCol) {
+function reloj450MT() {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 336;
+  const x = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  let anterior;
+  function texto(s, a, b, tam, color = '#eef3ff') {
+    x.fillStyle = color; x.font = 'bold ' + tam + 'px Arial'; x.textAlign = 'center'; x.fillText(s,a,b);
+  }
+  function pinta(v, neutro, marcha = 1, rpm = 1450) {
+    const vel = Math.round(v * 3.6), barras = Math.min(50, Math.round(rpm / 200)), cambio = neutro ? 'N' : marcha;
+    const clave = [vel,barras,cambio].join(); if (anterior === clave) return; anterior = clave;
+    x.fillStyle = '#080e19'; x.fillRect(0,0,640,336);
+    for(let i = 0; i <= 50; i++) {
+      const a = 2.72 + i * .08;
+      x.save(); x.translate(217,208); x.rotate(a);
+      x.fillStyle = i >= barras ? '#273446' : i >= 43 ? '#ff4334' : '#ffae04';
+      x.fillRect(111,-4,26,8); x.restore();
+      if (!(i % 5)) texto(i/5,217+153*Math.cos(a),215+153*Math.sin(a),19);
+    }
+    texto(vel,217,215,86); texto('km/h',217,249,20);
+    texto('GEAR',507,64,19,'#ffc134'); texto(cambio,507,147,84,neutro ? '#52f999' : '#fff');
+    x.fillStyle = '#d5ed32'; x.fillRect(426,162,162,6);
+    texto(barras*200,507,218,35); texto('RPM',507,245,16,'#abbacf');
+    texto('CFMOTO',118,314,23); texto('450MT',533,314,23,'#91dbff'); t.needsUpdate = true;
+  }
+  pinta(0,true); return [new T.MeshBasicMaterial({map:t,toneMapped:false}),pinta];
+}
+function construyeAventura(m, iCol) {
+  const mt = m.id === 'mt450';
   const M = materiales(), col = m.colores[iCol], P = pintura(m, col), raiz = new T.Group(), F = new T.Group(), add = (...o) => (UL = F).add(...o); P.userData.perfil = 1; P.roughness = .24;
   const { L, Rd, Rt } = m, av = .471, sn = Math.sin(av), cs = Math.cos(av), eje = V(-sn, cs), enEje = (y, f = .060) => V(L - f * cs - (y - Rd - f * sn) * Math.tan(av), y), cab = enEje(.90), pz = V(.640, .430);
   const neg = tinte('#1b1d20', .55), mate = tinte('#2b2e32', .62, .05), az = tinte(col.a, .24), gris = tinte('#4a4e53', .5, .3), pla = tinte('#b9bdc0', .42, .6), asA = tinte(col.as, .8), mAro = tinte(col.aro, .34, .35), cla = tinte('#dfe6ea', .12, .1), gua = tinte(col.pol || iCol === 0 ? '#f0f2f3' : '#2c2f33', .35);
   const vis = MAT.parabrisas ??= new T.MeshStandardMaterial({ color: '#dfeaf0', roughness: .05, metalness: 0, transparent: true, opacity: .26, side: T.DoubleSide, depthWrite: false }), pan = (r, ...o) => { const g = new T.Group(); g.add(...o); g.rotation.z = r; return g; };
   // tanque con hombros y almohadillas negras para las rodillas
+  if (mt) {
+    // Depósito de lomo negro, hombros pintados y tapa de aluminio.
+    add(cuerpo([[.52,.75,.83,.085,3],[.68,.77,.96,.121,3],[.91,.83,1.094,.184,3],[1.06,.88,1.082,.188,3],[1.24,.91,1.04,.132,4]],neg),
+        palo(V(.945,1.09),V(.945,1.1),.052,pla), palo(V(.945,1.1),V(.945,1.102),.034,gris));
+    add(lamina([[.528,.78],[.69,.92],[.92,1.068],[1.04,1.07],[1.25,1.036],[1.03,.838],[.875,.84],[.676,.737]],
+      (x,y)=>.212-.22*Math.max(0,.95-x)-.20*Math.max(0,y-.958),az,{curva:false,gr:.038}));
+  } else {
   add(cuerpo([[.640, .880, .935, .060, 2.8], [.700, .870, .995, .100, 3], [.790, .860, 1.065, .140, 3], [.890, .865, 1.112, .164, 3], [1.000, .880, 1.126, .176, 3], [1.110, .900, 1.105, .172, 3], [1.210, .930, 1.060, .140, 3]], P, 7, 34)); add(palo(V(.985, 1.120), V(.983, 1.134), .045, neg, .043, 30), palo(V(.983, 1.134), V(.9825, 1.138), .030, gris, .028, 24));
   const rod = [[.665, .900], [.760, 1.005], [.860, 1.062], [1.010, 1.078], [1.050, 1.050], [1.035, .945], [.985, .872], [.880, .850], [.740, .842], [.680, .860]], rz = (x, y) => .190 - .62 * Math.max(0, .88 - x) ** 1.35 - .9 * Math.max(0, y - 1.0) ** 1.3; add(lamina(rod, rz, mate, { curva: false, gr: .030 })); for (const s of [1, -1]) add(tubo([V(.735, .872, s * (rz(.735, .872) + .001)), V(.800, .950, s * (rz(.80, .95) + .001)), V(.985, .985, s * (rz(.985, .985) + .001))], .0022, neg, 20, 6));
+  }
   // alerones azules: del faro al radiador
-  const ala = [[1.030, 1.082], [1.140, 1.118], [1.300, 1.085], [1.435, 1.022], [1.452, .985], [1.400, .935], [1.322, .890], [1.285, .800], [1.262, .690], [1.245, .600], [1.190, .628], [1.110, .735], [1.035, .830], [.985, .880], [1.050, .945]], dz = (x, y) => .212 + .05 * Math.sin(lim01((y - .60) / .5) * 3.14) * .6 - .95 * Math.max(0, x - 1.235) ** 1.35 - .30 * Math.max(0, 1.10 - x) ** 1.3 - .9 * Math.max(0, y - 1.03) ** 1.25 - .10 * Math.max(0, .80 - y);
-  add(lamina(ala, dz, P, { curva: false, gr: .012 }), lamina(ala, (x, y) => dz(x, y) - .0124, neg, { curva: false, gr: .004 })); for (const s of [1, -1]) { for (const [x, y] of [[1.232, .640], [1.395, .995]]) add(disco(x, y, s * (dz(x, y) + .001), .008, .006, M.acero, 10)); add(palo(V(1.335, 1.018, s * .150), V(1.335, 1.018, s * .215), .009, neg)); const o = cuerpo([[-.034, -.012, .012, .012, 4], [0, -.015, .015, .015, 4], [.040, -.007, .007, .008, 4]], col.pol ? M.ambar : cla); o.rotation.y = -s * Math.PI / 2; o.position.set(1.340, 1.018, s * .245); add(o, caja(1.328, 1.018, s * .245, .014, .030, .074, neg)); }
+  const ala = mt ? [[.94,.872],[1.31,1.109],[1.416,1.045],[1.407,.994],[1.175,.56],[1.103,.61],[1.044,.816]] : [[1.030, 1.082], [1.140, 1.118], [1.300, 1.085], [1.435, 1.022], [1.452, .985], [1.400, .935], [1.322, .890], [1.285, .800], [1.262, .690], [1.245, .600], [1.190, .628], [1.110, .735], [1.035, .830], [.985, .880], [1.050, .945]], dz = (x, y) => .212 + .05 * Math.sin(lim01((y - .60) / .5) * 3.14) * .6 - .95 * Math.max(0, x - 1.235) ** 1.35 - .30 * Math.max(0, 1.10 - x) ** 1.3 - .9 * Math.max(0, y - 1.03) ** 1.25 - .10 * Math.max(0, .80 - y);
+  add(lamina(ala, dz, P, { curva: false, gr: .012 }), lamina(ala, (x, y) => dz(x, y) - .0124, neg, { curva: false, gr: .004 })); for (const s of [1, -1]) { for (const [x, y] of [[mt ? 1.167 : 1.232, .640], [1.395, .995]]) add(disco(x, y, s * (dz(x, y) + .001), .008, .006, M.acero, 10)); add(palo(V(1.335, 1.018, s * .150), V(1.335, 1.018, s * .215), .009, neg)); const o = cuerpo([[-.034, -.012, .012, .012, 4], [0, -.015, .015, .015, 4], [.040, -.007, .007, .008, 4]], col.pol ? M.ambar : cla); o.rotation.y = -s * Math.PI / 2; o.position.set(1.340, 1.018, s * .245); add(o, caja(1.328, 1.018, s * .245, .014, .030, .074, neg)); }
   add(cuerpo([[1.180, .880, 1.050, .130, 4], [1.290, .890, 1.045, .120, 4], [1.380, .905, 1.010, .095, 4]], neg));
   // asiento de dos colores, casi plano
+  if (mt) {
+    add(cuerpo([[-.16,.9,.938,.084,4],[.04,.86,.947,.123,4],[.175,.827,.93,.136,4],[.30,.765,.861,.129,3],[.46,.747,.82,.119,3],[.56,.77,.844,.099,3],[.704,.9,.976,.077,3]], M.asiento));
+    add(lamina([[-.15,.918],[.12,.931],[.247,.846],[.08,.857]],()=>.139,pla,{curva:false}));
+    for(const s of [-1,1]){
+      const A=V(.13,.859,s*.153), B=V(.62,.718,s*.151), C=V(.456,.625,s*.151);
+      add(palo(A,B,.014,pla),palo(A,C,.013,pla),palo(C,B,.013,pla),palo(C,V(.55,.735,s*.151),.012,pla),
+          tubo([V(.09,.878,s*.146),V(.012,.94,s*.16),V(-.2,.97,s*.136)],.013,pla),
+          tubo([V(.84,.515,s*.162),V(1.11,.486,s*.238),V(1.292,.82,s*.264),V(1.34,.943,s*.234),V(1.33,.975,s*.154)],.012,neg));
+    }
+    add(cuerpo([[-.25,.886,.927,.067,4],[-.09,.842,.915,.116,4],[.18,.742,.865,.122,4],[.46,.675,.766,.11,4],[.65,.64,.79,.114,4]],neg));
+  } else {
   add(cuerpo([[-.130, .945, .972, .062, 3.4], [-.060, .930, .976, .092, 3.4], [.080, .905, .955, .112, 3.4], [.240, .878, .925, .126, 3.4], [.380, .850, .892, .134, 3.4], [.500, .838, .880, .126, 3.4], [.600, .850, .900, .104, 3.2], [.680, .890, .960, .084, 3], [.735, .940, 1.012, .066, 2.8]], asA, 6, 32)); add(cuerpo([[-.125, .955, .9765, .046, 3.4], [-.050, .940, .9805, .068, 3.4], [.080, .915, .9600, .084, 3.4], [.240, .890, .9300, .096, 3.4], [.380, .862, .8975, .104, 3.4], [.500, .850, .8855, .098, 3.4], [.600, .862, .9060, .078, 3.2], [.680, .900, .9665, .060, 3], [.738, .950, 1.0190, .044, 2.8]], M.asiento, 6, 28)); add(caja(.215, .930, 0, .020, .012, .25, neg, -.18));
   // costado: tapa negra y colilla clara
   add(lamina([[-.110, .955], [.020, .928], [.170, .885], [.330, .838], [.420, .800], [.355, .690], [.300, .645], [.225, .690], [.120, .770], [-.010, .880]], (x, y) => .158 - .35 * Math.max(0, .06 - x), P, { curva: false, gr: .016 })); add(lamina([[.345, .835], [.470, .842], [.640, .850], [.690, .820], [.665, .745], [.600, .690], [.480, .655], [.375, .675], [.365, .730]], (x, y) => .156 + .010 * Math.cos((y - .75) * 12), mate, { curva: false, gr: .020 })); for (const s of [1, -1]) for (const [x, y] of [[.392, .700], [.640, .825], [.300, .815]]) add(disco(x, y, s * .166, .0075, .008, M.acero, 10));
   add(cuerpo([[-.180, .895, .950, .070, 4], [-.080, .840, .938, .105, 4], [.080, .770, .915, .125, 4], [.260, .700, .880, .132, 4], [.420, .660, .850, .134, 4]], neg));
+  }
   // cola: parrilla, stop, portaplaca largo y reflectores
-  add(cuerpo([[-.285, .955, .985, .060, 5], [-.200, .948, .990, .095, 5], [-.090, .935, .970, .110, 5]], mate)); for (const s of [1, -1]) add(tubo([V(-.060, .955, s * .120), V(-.180, .992, s * .120), V(-.280, 1.000, s * .085), V(-.292, 1.000, 0)], .010, neg, 24)); add(caja(-.283, .955, 0, .030, .030, .150, M.rojo), caja(-.300, .956, 0, .004, .010, .110, M.rojo));
+  add(cuerpo([[-.285, .955, .985, .060, 5], [-.200, .948, .990, .095, 5], [-.090, .935, .970, .110, 5]], mate)); for (const s of [1, -1]) add(tubo([V(-.060, .955, s * .120), V(-.180, .992, s * .120), V(-.280, 1.000, s * .085), V(-.292, 1.000, 0)], .010, neg, 24)); if (mt) {
+    add(caja(-.247,.916,0,.025,.055,.165,neg));
+    for(const s of [-1,1]) add(tubo([V(-.264,.924,0),V(-.264,.924,s*.061),V(-.264,.895,s*.048)],.009,M.rojo));
+  } else add(caja(-.283, .955, 0, .030, .030, .150, M.rojo), caja(-.300, .956, 0, .004, .010, .110, M.rojo));
   add(cuerpo([[-.345, .840, .870, .055, 5], [-.290, .850, .890, .060, 5], [-.200, .870, .935, .062, 5]], neg), pan(0, palo(V(-.300, .860), V(-.365, .680), .030, neg, .036, 8)), caja(-.352, .815, 0, .012, .034, .095, M.rojo)); const pl = placa(); pl.position.set(-.412, .695, 0); pl.rotation.set(0, -Math.PI / 2, 0); add(pl, caja(-.404, .695, 0, .006, .15, .19, neg));
   for (const s of [1, -1]) { add(palo(V(-.285, .868, s * .05), V(-.285, .868, s * .125), .009, neg)); const o = cuerpo([[-.034, -.011, .011, .012, 4], [0, -.014, .014, .014, 4], [.038, -.007, .007, .008, 4]], M.ambar); o.rotation.y = -s * Math.PI / 2; o.position.set(-.287, .868, s * .158); add(o, palo(V(-.365, .760, s * .10), V(-.372, .760, s * .10), .024, M.rojo, .024, 24), caja(-.362, .760, s * .07, .008, .020, .08, neg)); }
   // chasis de tubo negro
@@ -1416,7 +1482,7 @@ function construyeT7(m, iCol) {
     add(lamina([[.505, .480], [.560, .500], [.625, .440], [.640, .340], [.590, .305], [.535, .350]], () => .142, pla, { lados: [s], curva: false, gr: .012 }), palo(V(.560, .368, s * .140), V(.560, .368, s * .250), .012, pla)); for (let i = 0; i < 5; i++) add(caja(.560, .382, s * (.165 + i * .019), .056, .010, .005, M.acero)); add(caja(.560, .372, s * .200, .060, .012, .100, pla), tubo([V(.505, .480, s * .140), V(.400, .470, s * .160), V(.330, .500, s * .172)], .010, neg), caja(.322, .508, s * .190, .030, .014, .070, pla, .5)); }
   add(s7(1, .575, .350, .752, .315), s7(-1, .575, .350, .765, .340)); function s7(s, a, b, c, d) { const g = new T.Group(); g.add(tubo([V(a, b, s * .158), V((a + c) / 2, b - .040, s * .178), V(c, d, s * .182)], .0075, pla), palo(V(c, d, s * .170), V(c, d, s * .222), .010, M.goma)); return g; }
   // motor CP2 negro, dos cilindros inclinados
-  add(cuerpo([[.650, .330, .520, .105, 5], [.700, .280, .580, .148, 5], [.820, .265, .580, .160, 5], [.940, .280, .540, .152, 5], [1.030, .330, .460, .115, 4]], neg, 4, 32)); add(disco(.780, .455, .170, .108, .034, mate, 44), disco(.780, .455, .192, .088, .014, neg, 40), disco(.780, .455, .201, .058, .006, mate, 36), rotCB('YAMAHA', .780, .455, .2048, .070, .014, '#9aa1a6', 1), disco(.905, .385, .164, .056, .030, mate, 32), disco(.905, .385, .182, .036, .008, neg, 26), disco(.690, .370, .158, .046, .030, mate, 26), disco(.800, .430, -.170, .092, .038, mate, 40), disco(.800, .430, -.192, .070, .012, neg, 36), disco(.800, .430, -.200, .036, .006, mate, 28), disco(.935, .440, -.166, .046, .028, mate, 26)); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; add(disco(.780 + Math.cos(a) * .101, .455 + Math.sin(a) * .101, .189, .006, .007, M.acero, 8), disco(.800 + Math.cos(a) * .085, .430 + Math.sin(a) * .085, -.191, .006, .007, M.acero, 8)); }
+  add(cuerpo([[.650, .330, .520, .105, 5], [.700, .280, .580, .148, 5], [.820, .265, .580, .160, 5], [.940, .280, .540, .152, 5], [1.030, .330, .460, .115, 4]], neg, 4, 32)); add(disco(.780, .455, .170, .108, .034, mt ? pla : mate, 44), disco(.780, .455, .192, .088, .014, neg, 40), disco(.780, .455, .201, .058, .006, mt ? pla : mate, 36), rotCB(mt ? 'CFMOTO' : 'YAMAHA', .780, .455, .2048, .070, .014, '#9aa1a6', 1), disco(.905, .385, .164, .056, .030, mt ? pla : mate, 32), disco(.905, .385, .182, .036, .008, neg, 26), disco(.690, .370, .158, .046, .030, mt ? pla : mate, 26), disco(.800, .430, -.170, .092, .038, mt ? pla : mate, 40), disco(.800, .430, -.192, .070, .012, neg, 36), disco(.800, .430, -.200, .036, .006, mt ? pla : mate, 28), disco(.935, .440, -.166, .046, .028, mt ? pla : mate, 26)); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; add(disco(.780 + Math.cos(a) * .101, .455 + Math.sin(a) * .101, .189, .006, .007, M.acero, 8), disco(.800 + Math.cos(a) * .085, .430 + Math.sin(a) * .085, -.191, .006, .007, M.acero, 8)); }
   { const a = cuerpo([[-.085, 0, .165, .135, 7], [0, 0, .175, .140, 7], [.085, 0, .165, .135, 7]], mate), b = cuerpo([[-.090, 0, .090, .138, 7], [0, 0, .100, .144, 7], [.090, 0, .090, .138, 7]], neg), c = cuerpo([[-.088, 0, .050, .134, 6], [0, 0, .066, .140, 6], [.088, 0, .050, .134, 6]], gris); a.position.set(.880, .520, 0); b.position.set(.930, .680, 0); c.position.set(.955, .768, 0); for (const q of [a, b, c]) { q.rotation.z = -.30; add(q); } for (let i = 0; i < 4; i++) { const o = caja(.893 + i * .012, .560 + i * .032, 0, .180, .006, .288, neg); o.rotation.z = -.30; add(o); } for (const s of [1, -1]) for (const [x, y] of [[.925, .785], [1.000, .760], [.880, .700], [.965, .690]]) add(disco(x, y, s * .148, .015, .010, M.acero, 14)); }
   add(cuerpo([[.660, .600, .760, .100, 5], [.760, .610, .830, .120, 5], [.870, .760, .860, .110, 5]], M.plastico)); for (const s of [1, -1]) add(tubo([V(.700, .580, s * .135), V(.760, .630, s * .150), V(.850, .650, s * .150)], .010, M.goma, 20)); add(palo(V(.500, .600, -.150), V(.500, .640, -.150), .020, M.oro, .020, 16));
   // radiador con rejilla y mangueras
@@ -1425,13 +1491,25 @@ function construyeT7(m, iCol) {
   add(cuerpo([[.640, .205, .225, .085, 6], [.780, .196, .220, .120, 6], [.930, .204, .232, .126, 6], [1.040, .260, .290, .110, 6], [1.105, .345, .375, .085, 6]], pla, 4, 20), lamina([[.700, .222], [.740, .262], [.870, .285], [.960, .330], [1.040, .400], [1.110, .405], [1.120, .360], [1.045, .262], [.935, .205], [.780, .198]], (x, y) => .122 - .18 * Math.max(0, x - .95), pla, { curva: false, gr: .008 })); for (const s of [1, -1]) { for (const [x, y, r] of [[.800, .242, .014], [.880, .250, .016], [.960, .275, .014]]) add(disco(x, y, s * .1225, r, .004, neg, 3)); add(cuerpo([[.930, .380, .470, .022, 4], [.970, .360, .500, .030, 4], [1.020, .380, .490, .020, 4]], pla)); F.children.at(-1).position.z = s * .125; }
   // escape: dos tubos adelante, curva plateada y la bota negra en alto
   for (const s of [1, -1]) add(tubo([V(1.010, .640, s * .060), V(1.090, .610, s * .060), V(1.125, .500, s * .058), V(1.085, .360, s * .055), V(.980, .262, s * .050), V(.800, .240, .030 + s * .028)], .0215, tinte('#8f7f72', .32, .85), 44)); add(tubo([V(.800, .238, .050), V(.650, .250, .110), V(.520, .310, .150), V(.400, .395, .175), V(.300, .400, .180)], .026, pla, 44));
-  { const a = .62, s = cuerpo([[-.020, -.040, .040, .034, 2.6], [.010, -.058, .058, .046, 2.8], [.120, -.066, .066, .052, 3], [.400, -.066, .066, .052, 3], [.420, -.066, .066, .052, 3]], mate, 4, 30), p = cuerpo([[.418, -.067, .067, .053, 3], [.470, -.064, .064, .050, 3], [.505, -.046, .046, .036, 2.8]], pla, 4, 30), f = cuerpo([[.190, -.068, .068, .054, 3], [.204, -.068, .068, .054, 3]], pla, 2, 30), h = palo(V(.500, 0), V(.508, 0), .026, M.negro, .026, 20), g = new T.Group(); g.add(s, p, f, h); g.scale.x = -1; const w = new T.Group(); w.add(g); w.rotation.z = -a; w.position.set(.245, .415, .190); w.userData.pz = 1; add(...(w.updateMatrixWorld(true), [w])); add(lamina([[.150, .570], [.230, .585], [.200, .500], [.160, .505]], () => .132, pla, { lados: [1], curva: false }), lamina([[.300, .400], [.345, .455], [.245, .530], [.205, .485]], () => .248, pla, { lados: [1], curva: false, gr: .006 })); }
+  { const a = mt ? .73 : .62, s = cuerpo([[-.020, -.040, .040, .034, 2.6], [.010, -.058, .058, .046, 2.8], [.120, -.066, .066, .052, 3], [.400, -.066, .066, .052, 3], [.420, -.066, .066, .052, 3]], mt ? pla : mate, 4, 30), p = cuerpo([[.418, -.067, .067, .053, 3], [.470, -.064, .064, .050, 3], [.505, -.046, .046, .036, 2.8]], mt ? neg : pla, 4, 30), f = cuerpo([[.190, -.068, .068, .054, 3], [.204, -.068, .068, .054, 3]], pla, 2, 30), h = palo(V(.500, 0), V(.508, 0), .026, M.negro, .026, 20), g = new T.Group(); g.add(s, p, f, h); g.scale.x = -1; const w = new T.Group(); w.add(g); w.rotation.z = -a; w.position.set(.245, .415, .190); w.userData.pz = 1; add(...(w.updateMatrixWorld(true), [w])); add(lamina([[.150, .570], [.230, .585], [.200, .500], [.160, .505]], () => .132, pla, { lados: [1], curva: false }), lamina([[.300, .400], [.345, .455], [.245, .530], [.205, .485]], () => .248, pla, { lados: [1], curva: false, gr: .006 })); }
   add(palo(V(.560, .700), V(.520, .430), .018, M.acero), resorte(V(.555, .680), V(.524, .470), .036, 8, M.oro));
   // torre de rally: marco, cuatro luces, parabrisas alto y la barra plateada
   const T7 = new T.Group(), at = (...o) => T7.add(...o);
   for (const s of [1, -1]) { at(tubo([V(1.215, 1.010, s * .085), V(1.285, 1.130, s * .105), V(1.300, 1.260, s * .092), V(1.270, 1.395, s * .080)], .0120, neg, 26), lamina([[1.190, 1.060], [1.300, 1.175], [1.370, 1.155], [1.440, 1.065], [1.430, 1.000], [1.330, 1.040], [1.230, 1.030]], (x, y) => .132 - .75 * Math.max(0, x - 1.30) ** 1.3 - .25 * Math.max(0, y - 1.08), mate, { lados: [s], curva: false, gr: .012 })); at(disco(1.285, 1.100, s * .128, .007, .006, M.acero, 8)); }
+  if (mt) {
+    at(palo(V(1.27,1.36,-.094),V(1.27,1.36,.094),.009,pla),caja(1.253,1.36,0,.024,.032,.079,az),
+       palo(V(1.231,1.36),V(1.25,1.36),.018,neg),palo(V(1.228,1.36),V(1.232,1.36),.006,pla),
+       cuerpo([[1.241,.963,1.258,.102,4],[1.331,.905,1.246,.119,4],[1.413,.928,1.182,.088,5],[1.452,.959,1.127,.064,5]],neg));
+    for (const [x,y] of [[1.451,1.079],[1.457,.982]]) {
+      at(caja(x,y,0,.024,.071,.109,gris),caja(x+.013,y,0,.009,.06,.096,neg),
+         palo(V(x+.017,y),V(x+.024,y),.026,M.cromo),palo(V(x+.024,y),V(x+.029,y),.018,M.faro));
+    }
+    for(const s of [-1,1]) at(tubo([V(1.478,1.038,0),V(1.476,1.04,s*.052),V(1.43,1.083,s*.098),V(1.354,1.132,s*.117)],.006,M.faro),
+      tubo([V(1.41,1.132,s*.096),V(1.36,1.161,s*.113),V(1.32,1.18,s*.12)],.005,tinte(col.c,.35)));
+  } else {
   at(palo(V(1.268, 1.398, -.083), V(1.268, 1.398, .083), .0085, M.alu, .0085, 18), caja(1.300, 1.190, 0, .020, .060, .150, neg, .25)); { const g = cuerpo([[1.345, .930, 1.180, .078, 5], [1.410, .935, 1.165, .084, 5], [1.452, .955, 1.140, .078, 5], [1.466, .980, 1.110, .066, 5]], neg, 4, 28); at(g); for (const [y, x] of [[1.100, 1.464], [1.022, 1.470]]) for (const s of [1, -1]) at(caja(x - .004, y, s * .037, .018, .058, .060, M.cromo), caja(x + .006, y + .004, s * .037, .004, .040, .044, M.faro), caja(x + .008, y - .022, s * .037, .003, .006, .052, M.faro)); at(cuerpo([[1.300, .905, .945, .090, 5], [1.400, .890, .945, .084, 5], [1.480, .930, .950, .050, 4]], mate)); }
-  { const n = 10, k = 8, p = [], ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) { const u = i / n, v = j / k * 2 - 1, w = .112 - .034 * u - .030 * Math.max(0, u - .78) * 4 * Math.abs(v), y = 1.135 + .370 * u - .035 * v * v * u; p.push(1.435 - .150 * u - .030 * u * u - .070 * v * v, y, v * w); } for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = i * (k + 1) + j; ix.push(a, a + 1, a + k + 1, a + 1, a + k + 2, a + k + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setIndex(ix); g.computeVertexNormals(); at(malla(g, vis)); }
+  }
+  { const n = 10, k = 8, p = [], ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) { const u = i / n, v = j / k * 2 - 1, w = (mt ? .14 : .112) - .034 * u - .030 * Math.max(0, u - .78) * 4 * Math.abs(v), y = 1.135 + (mt ? .295 : .370) * u - .035 * v * v * u; p.push(1.435 - .150 * u - .030 * u * u - .070 * v * v, y, v * w); } for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = i * (k + 1) + j; ix.push(a, a + 1, a + k + 1, a + 1, a + k + 2, a + k + 1); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setIndex(ix); g.computeVertexNormals(); at(malla(g, vis)); }
   add(T7); let azul, roja;
   if (col.pol) { // equipo de policía: maletas, antena y luces
     azul = new T.MeshStandardMaterial({ color: '#1238ff', emissive: '#1a50ff', emissiveIntensity: 0, roughness: .2 }); roja = new T.MeshStandardMaterial({ color: '#d01018', emissive: '#ff1a20', emissiveIntensity: 0, roughness: .2 }); azul.userData.luz = roja.userData.luz = 1;
@@ -1440,7 +1518,7 @@ function construyeT7(m, iCol) {
 
   const dir = new T.Group(); dir.position.copy(cab); dir.rotation.z = av; const gira = new T.Group(); dir.add(gira); const des = new T.Group(); des.rotation.z = -av; des.position.set(...cab.clone().negate().applyAxisAngle(V(0, 0, 1), -av).toArray()); gira.add(des); raiz.add(dir);
   const D = new T.Group(), B = new T.Group(), ax = V(L, Rd), zf = .104, off = V(.030 * cs, .030 * sn), Q = (y, z = 0) => enEje(y).add(off).setZ(z), pie = ax.clone().add(V(-.030 * cs, -.030 * sn)), gp = s => V(1.045, 1.170, s * .385), mb = V(1.125, 1.140);
-  for (const s of [1, -1]) { D.add(palo(Q(.640, s * zf), Q(1.060, s * zf), .0265, neg, .0275, 24), palo(Q(1.060, s * zf), Q(1.070, s * zf), .022, M.alu, .020, 18)); B.add(palo(pie.clone().setZ(s * zf), Q(.700, s * zf), .0200, M.acero), palo(pie.clone().addScaledVector(eje, -.045).setZ(s * zf), pie.clone().addScaledVector(eje, .100).setZ(s * zf), .031, neg, .027), disco(L, Rd, s * (zf + .030), .017, .010, M.acero, 20), disco(L, Rd, s * (zf + .012), .030, .040, neg, 22));
+  for (const s of [1, -1]) { D.add(palo(Q(.640, s * zf), Q(1.060, s * zf), .0265, mt && iCol ? M.oro : neg, .0275, 24), palo(Q(1.060, s * zf), Q(1.070, s * zf), .022, M.alu, .020, 18)); B.add(palo(pie.clone().setZ(s * zf), Q(.700, s * zf), .0200, M.acero), palo(pie.clone().addScaledVector(eje, -.045).setZ(s * zf), pie.clone().addScaledVector(eje, .100).setZ(s * zf), .031, neg, .027), disco(L, Rd, s * (zf + .030), .017, .010, M.acero, 20), disco(L, Rd, s * (zf + .012), .030, .040, neg, 22));
     const pr = [[.032, -.030], [.046, .050], [.050, .200], [.044, .310], [-.030, .330], [-.034, .200], [-.030, .040], [-.026, -.030]].map(([a, b]) => [pie.x + a * cs - b * sn, pie.y + b * cs + a * sn]); B.add(lamina(pr, () => zf + .036, neg, { lados: [s], curva: false, gr: .022 })); { const q = pie.clone().addScaledVector(eje, .215); B.add(caja(q.x - .045, q.y - .02, s * (zf + .018), .022, .066, .014, M.ambar, av)); }
     const g = gp(s); D.add(palo(g.clone().setZ(s * .325), g.clone().setZ(s * .445), .0172, M.goma), caja(g.x + .006, g.y, s * .292, .042, .042, .052, neg), caja(g.x - .008, g.y + .022, s * .285, .010, .010, .016, s > 0 ? M.rojo : gris), tubo([V(g.x + .034, g.y + .003, s * .280), V(g.x + .066, g.y - .010, s * .335), V(g.x + .060, g.y - .018, s * .445)], .0058, M.acero));
     // cubremanos: caparazón claro al frente con marco negro
@@ -1450,17 +1528,28 @@ function construyeT7(m, iCol) {
   for (const y of [.800, 1.045]) { const o = cuerpo([[-.050, -.015, .015, .105, 5], [0, -.019, .019, .138, 5], [.045, -.015, .015, .130, 5]], neg); o.position.copy(Q(y).addScaledVector(off, -.3)); o.rotation.z = av; D.add(o); }
   D.add(tubo([gp(-1).setZ(-.455), gp(-1).setZ(-.30), V(mb.x - .012, mb.y + .012, -.16), V(mb.x, mb.y, -.085), V(mb.x, mb.y, .085), V(mb.x - .012, mb.y + .012, .16), gp(1).setZ(.30), gp(1).setZ(.455)], .0130, neg, 60)); for (const s of [1, -1]) D.add(palo(V(mb.x - .012, mb.y - .080, s * .050), V(mb.x, mb.y, s * .050), .017, neg), caja(mb.x, mb.y + .005, s * .050, .050, .036, .034, gris)); D.add(caja(1.095, 1.200, .235, .050, .032, .080, neg), tubo([V(1.10, 1.185, .23), V(1.21, 1.10, .17), V(1.24, .96, .12), V(1.24, .84, .11)], .0055, M.goma, 24), tubo([V(1.09, 1.160, -.27), V(1.20, 1.10, -.17), V(1.24, .96, -.12), V(1.20, .84, -.08)], .0055, M.goma, 24));
   // guardabarro delantero en dos piezas y frenos
-  { const g = malla(new T.LatheGeometry([[Rd + .030, -.070], [Rd + .046, -.058], [Rd + .054, 0], [Rd + .046, .058], [Rd + .030, .070]].map(p => new T.Vector2(...p)), 40, 1.02, 2.95), new T.MeshStandardMaterial({ color: '#1b1d20', roughness: .5, side: T.DoubleSide })); g.rotation.set(Math.PI / 2, 0, 0); const w = new T.Group(); w.add(g); w.position.copy(ax); w.rotation.z = T7ang; B.add(w); } B.add(lamina([[1.420, .690], [1.500, .742], [1.600, .740], [1.620, .712], [1.540, .660], [1.470, .610], [1.420, .620]], () => .088, neg, { curva: false, gr: .012 }), palo(V(L, Rd, -.125), V(L, Rd, .125), .010, M.acero)); for (const s of [1, -1]) { const o = cuerpo([[-.034, -.054, .054, .022, 3], [0, -.066, .066, .028, 3], [.028, -.050, .050, .020, 3]], mate); o.position.set(L - .128, Rd + .010, s * .080); B.add(o, tubo([V(L - .10, Rd + .080, s * .095), Q(.70, s * .145), Q(.95, s * .12)], .004, M.goma)); }
+  { const g = malla(new T.LatheGeometry([[Rd + .030, -.070], [Rd + .046, -.058], [Rd + .054, 0], [Rd + .046, .058], [Rd + .030, .070]].map(p => new T.Vector2(...p)), 40, 1.02, 2.95), new T.MeshStandardMaterial({ color: mt ? col.a : '#1b1d20', roughness: .5, side: T.DoubleSide })); g.rotation.set(Math.PI / 2, 0, 0); const w = new T.Group(); w.add(g); w.position.copy(ax); w.rotation.z = T7ang; B.add(w); } B.add(lamina([[1.420, .690], [1.500, .742], [1.600, .740], [1.620, .712], [1.540, .660], [1.470, .610], [1.420, .620]], () => .088, mt ? az : neg, { curva: false, gr: .012 }), palo(V(L, Rd, -.125), V(L, Rd, .125), .010, M.acero)); for (const s of [1, -1]) { const o = cuerpo([[-.034, -.054, .054, .022, 3], [0, -.066, .066, .028, 3], [.028, -.050, .050, .020, 3]], mate); o.position.set(L - .128, Rd + .010, s * .080); B.add(o, tubo([V(L - .10, Rd + .080, s * .095), Q(.70, s * .145), Q(.95, s * .12)], .004, M.goma)); }
   const baja = new T.Group(); baja.add(fusiona(B)); const rd = rueda(Rd, .094, .141, false, false, 0, mAro, true); rd.position.copy(ax); baja.add(rd); des.add(fusiona(D), baja);
   // pantalla fija a la torre
-  const [mP, pinta] = relojT7(), ta = new T.Group(), ca = [[-.041, .088], [.060, .088], [.060, -.088], [-.037, -.088], [-.037, -.034], [-.060, -.018], [-.060, .070]], sh = k => new T.Shape(ca.map(p => new T.Vector2(p[0] * k, p[1] * k))), cj = malla(new T.ExtrudeGeometry(sh(1.03), { depth: .018, bevelEnabled: true, bevelSize: .002, bevelThickness: .002, bevelSegments: 1 }), neg), pa = malla(new T.PlaneGeometry(.120, .176), mP); cj.rotation.y = pa.rotation.y = -Math.PI / 2; cj.position.x = .020; pa.position.x = -.0005; ta.add(cj, pa); ta.position.set(1.270, 1.290, 0); ta.rotation.z = -.20; raiz.add(ta);
+  let pinta;
+  if (mt) {
+    const [panel, actualiza] = reloj450MT(), ta = new T.Group();
+    pinta = actualiza;
+    const pantalla = malla(new T.PlaneGeometry(.199,.104),panel);
+    pantalla.rotation.y = -Math.PI / 2;
+    ta.add(caja(.017,0,0,.031,.12,.216,neg),pantalla);
+    ta.position.set(1.216,1.251,0); ta.rotation.z = -.31; raiz.add(ta);
+  } else {
+  const [mP, actualiza] = relojT7(), ta = new T.Group(), ca = [[-.041, .088], [.060, .088], [.060, -.088], [-.037, -.088], [-.037, -.034], [-.060, -.018], [-.060, .070]], sh = k => new T.Shape(ca.map(p => new T.Vector2(p[0] * k, p[1] * k))), cj = malla(new T.ExtrudeGeometry(sh(1.03), { depth: .018, bevelEnabled: true, bevelSize: .002, bevelThickness: .002, bevelSegments: 1 }), neg), pa = malla(new T.PlaneGeometry(.120, .176), mP); cj.rotation.y = pa.rotation.y = -Math.PI / 2; cj.position.x = .020; pa.position.x = -.0005; ta.add(cj, pa); ta.position.set(1.270, 1.290, 0); ta.rotation.z = -.20; raiz.add(ta);
+  pinta = actualiza;
+  }
 
   // basculante negro con cadena
   const bas = new T.Group(); bas.position.copy(pz); raiz.add(bas); const S = new T.Group(), a = V(-pz.x, Rt - pz.y); for (const s of [1, -1]) { const br = cuerpo([[a.x - .050, a.y - .024, a.y + .026, .015, 6], [a.x + .030, a.y - .034, a.y + .036, .017, 6], [-.300, -.085, .010, .018, 7], [-.100, -.050, .034, .020, 7], [.010, -.030, .030, .018, 5]], neg, 4, 24); br.position.z = s * .112; S.add(br, caja(a.x + .002, a.y, s * .131, .060, .040, .008, M.alu), disco(a.x, a.y, s * .138, .018, .014, M.acero, 6)); } S.add(caja(-.150, -.010, 0, .050, .070, .21, neg), palo(V(a.x, a.y, -.14), V(a.x, a.y, .14), .009, M.acero), lamina([[-.560, .050], [-.400, .085], [-.160, .060], [-.060, .045], [-.060, .025], [-.300, .040], [-.540, .020]], () => -.100, neg, { lados: [1], curva: false })); { const o = cuerpo([[a.x + .050, a.y - .120, a.y - .050, .020, 3], [a.x + .095, a.y - .125, a.y - .040, .024, 3], [a.x + .135, a.y - .110, a.y - .050, .018, 3]], mate); o.position.z = .070; S.add(o); }
   { const c = V(.050, .0), r1 = .036, r2 = .108, E = []; for (let i = 0; i <= 8; i++) E.push(V(a.x + Math.cos(Math.PI / 2 + i / 8 * Math.PI) * r2, a.y + Math.sin(Math.PI / 2 + i / 8 * Math.PI) * r2)); for (let i = 0; i <= 5; i++) E.push(V(c.x + Math.cos(-Math.PI / 2 + i / 5 * Math.PI) * r1, c.y + Math.sin(-Math.PI / 2 + i / 5 * Math.PI) * r1)); E.push(E[0].clone()); for (let i = 0; i < E.length - 1; i++) { const n = Math.max(1, Math.round(E[i].distanceTo(E[i + 1]) / .0159)); for (let k = 0; k < n; k++) { const q = E[i].clone().lerp(E[i + 1], (k + .5) / n), o = caja(q.x, q.y, -.086, .0135, .011, k % 2 ? .009 : .015, M.acero); o.rotation.z = Math.atan2(E[i + 1].y - E[i].y, E[i + 1].x - E[i].x); S.add(o); } } S.add(disco(a.x, a.y, -.087, .104, .006, neg, 44)); }
   bas.add(fusiona(S)); const rt = rueda(Rt, .150, .1225, true, false, 0, mAro); rt.position.copy(a); bas.add(rt);
   M.casco.color.set(col.pol || iCol === 0 ? '#eceeec' : '#1b1e21'); M.casco2.color.set(iCol === 1 ? '#5d6265' : '#1a3fc0');
-  raiz.userData = { m, gira, baja, eje, bas, rd, rt, puno: gp, cab, av, pies: s => V(.560, .390, s * .205), cadera: V(.400, .955), adel: .02, des, tablero: pinta, sirena: col.pol ? q => { azul.emissiveIntensity = q > 0 ? 4 : 0; roja.emissiveIntensity = q < 0 ? 4 : 0; } : null }; return raiz;
+  raiz.userData = { m, gira, baja, eje, bas, rd, rt, puno: gp, cab, av, pies: s => V(.560, .390, s * .205), cadera: V(.400, mt ? .9 : .955), adel: .02, des, tablero: pinta, sirena: col.pol ? q => { azul.emissiveIntensity = q > 0 ? 4 : 0; roja.emissiveIntensity = q < 0 ? 4 : 0; } : null }; return raiz;
 }
 const T7ang = 1.25;
 // letra chica pegada a un costado (s = lado)

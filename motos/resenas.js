@@ -153,6 +153,11 @@ export const RESENAS = {
   ],
   "juego": "Jala desde abajo sin bajar cambios y es la de calle que más fácil hace el caballito."
  },
+ "mt450": {
+  "bien": ["Empuje parejo a medio régimen", "Rueda delantera de 21 pulgadas para el lastre", "Asiento bajo para una moto de aventura"],
+  "mal": ["Cuesta más levantarla que una de motocross", "Le falta empuje arriba frente a la Ténéré"],
+  "juego": "En las salidas de curva mantenela entre 5 500 y 7 200 vueltas. En tierra, abrí el gas poco a poco para aprovechar el par."
+ },
  "t700": {
   "bien": [
    "Jala limpia desde 2 500 vueltas",

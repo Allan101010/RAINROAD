@@ -4,7 +4,7 @@ import { MECA } from './garaje.js';
 const lim = (v, a, b) => v < a ? a : v > b ? b : v;
 export const col = n => '₡' + Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, '.'), corto = n => n >= 1e6 ? '₡' + (n / 1e6).toFixed(n % 1e6 ? n % 1e5 ? 2 : 1 : 0).replace('.', ',') + ' M' : '₡' + Math.round(n / 1e3) + ' mil';
 // precios inventados para el juego, no de mercado
-const VALE = { pulsar: 1.1e6, dt175: 1.4e6, dual: 1.9e6, dt200: 2.1e6, banshee: 3.2e6, ktm390: 3.6e6, nk675: 4.9e6, yz450: 5.2e6, crf450: 5.2e6, crf450l: 5.6e6, cb650: 5.9e6, t700: 7.4e6, mt09: 7.6e6, h2: 19.5e6 };
+const VALE = { pulsar: 1.1e6, dt175: 1.4e6, dual: 1.9e6, dt200: 2.1e6, banshee: 3.2e6, ktm390: 3.6e6, mt450: 4.5e6, nk675: 4.9e6, yz450: 5.2e6, crf450: 5.2e6, crf450l: 5.6e6, cb650: 5.9e6, t700: 7.4e6, mt09: 7.6e6, h2: 19.5e6 };
 export const precio = id => VALE[id] || 4e6, venta = id => Math.round(precio(id) * .65 / 5e4) * 5e4;
 const PIE = { mo: [0, .07, .15, .28], es: [0, .05, .11], tr: [0, .03, .03], pe: [0, .06, .14], fr: [0, .05, .11], su: [0, .05, .05] }, ADO = { pi: 6e4, ac: 45e3, ca: 3e4, ar: 8e4, ma: 35e3, lu: 4e4, ra: 14e4 }, ROPA = { t: 9e4, c: 25e3, h: 25e3, g: 2e4, m: 65e3, j: 7e4 };
 const PIDE = { mo3: 8, mo2: 4, es2: 5, pe2: 5, fr2: 4 }; // nivel que pide cada pieza fuerte

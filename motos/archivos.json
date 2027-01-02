@@ -1,7 +1,7 @@
 {
 "banshee.wav": "f4a521dfb4",
 "camaras.js": "0d57b7beba",
-"carrera.js": "9a46762f97",
+"carrera.js": "d94ec562aa",
 "cb650.wav": "f883f0fd74",
 "clima.js": "c693a8d0f7",
 "drag.js": "8d2b52831d",
@@ -106,7 +106,7 @@
 "jaco/7.js": "b6f0b08130",
 "jaco/8.js": "b8fa374fc1",
 "jaco/9.js": "6d12fe7d03",
-"juego.js": "9783237889",
+"juego.js": "7a60d0fb98",
 "limon/1.js": "2ac09f05aa",
 "limon/2.js": "7c806ba53c",
 "limon/3.js": "5bfae52216",
@@ -118,7 +118,7 @@
 "mapa.js": "c60f5b2c0a",
 "monte/1.js": "6216c3d96d",
 "monte/2.js": "cc10fac5d9",
-"motos.js": "a149efa611",
+"motos.js": "73f8917c7e",
 "mt09.wav": "9dc3891981",
 "muerte/1.js": "480a93aad5",
 "muerte/2.js": "9e48ccf5d8",
@@ -142,10 +142,10 @@
 "piloto.js": "c534098f3b",
 "real.js": "d09595b819",
 "realismo.js": "e0f54567ac",
-"resenas.js": "5f917e6e9e",
+"resenas.js": "91671767cd",
 "sanjose/1.js": "fcbac8850c",
 "servicios.js": "9421a3b749",
-"sonido.js": "3f05386dc3",
+"sonido.js": "8278a0efc7",
 "subida.js": "46ad51c869",
 "tarbaca/1.js": "f24c364131",
 "tarbaca/2.js": "dc049333b2",
@@ -192,5 +192,6 @@
 "zurqui/4.js": "daa735e1d1",
 "zurqui/5.js": "b41aff02fa",
 "zurqui/6.js": "961ce18cdb",
-"zurqui/7.js": "ac695f7cef"
+"zurqui/7.js": "ac695f7cef",
+"foto/m-mt450.webp": "1a1f33c48d"
 }
