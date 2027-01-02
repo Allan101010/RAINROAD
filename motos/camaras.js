@@ -1,6 +1,6 @@
 // Repetición de lo que se acaba de rodar y cámaras de cine. Guarda por dónde pasó todo y lo vuelve a poner; no simula de nuevo.
 import * as T from 'three';
-const C = ['x', 'y', 'z', 'psi', 'phi', 'pit', 'th', 'no', 'be', 'cf', 'cr', 'gi', 'v', 'rpm', 'mar', 'gas', 'ax', 'om', 'tipo', 'caida', 'rod', 'rodT', 'aire', 'lado'], N = C.length, PASO = 1 / 15, MAX = 5400, lim = (v, a, b) => Math.min(b, Math.max(a, v)), ENT = new Set(['mar', 'tipo', 'caida', 'aire', 'lado']);
+const C = ['x', 'y', 'z', 'psi', 'phi', 'pit', 'th', 'no', 'be', 'cf', 'cr', 'gi', 'v', 'rpm', 'mar', 'gas', 'ax', 'om', 'tipo', 'caida', 'rod', 'rodT', 'aire', 'lado', 'neutro', 'palanca', 'cay'], N = C.length, PASO = 1 / 15, MAX = 5400, lim = (v, a, b) => Math.min(b, Math.max(a, v)), ENT = new Set(['mar', 'tipo', 'caida', 'aire', 'lado', 'neutro']);
 export function creaCintaR() {
   let F = [], t = 0, ult = -1; const q1 = new T.Quaternion(), p = new T.Vector3();
   const R = {

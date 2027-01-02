@@ -31,8 +31,8 @@ const REAL = { dual: { arch: 'dual250.wav', sr: 24000, b: [[2700, 1, 0, 53333], 
   nk675: { arch: 'nk675.wav', sr: 24000, seco: 1, qs: [[973427, 4080], [977507, 4080], [981587, 4080], [985667, 4080]], b: [[1500, 1, 0, 84491], [2200, 1, 84491, 43200], [2960, 1, 127691, 32108], [3920, 1, 159799, 35265], [4880, 1, 195064, 35410], [6000, 1, 230474, 34560], [7280, 1, 265034, 32044], [8560, 1, 297078, 28935], [9600, 1, 326013, 36600], [10560, 1, 362613, 40091], [11360, 1, 402704, 55775], [12160, 1, 458479, 45474], [1500, 0, 503953, 84491], [2320, 0, 588444, 43449], [3120, 0, 631893, 32308], [4160, 0, 664201, 24231], [5680, 0, 688432, 27380], [8000, 0, 715812, 30240], [9440, 0, 746052, 96407], [10640, 0, 842459, 85534], [11600, 0, 927993, 45434]] },
   cb650: { arch: 'cb650.wav', sr: 24000, seco: 1, qs: [[1347029, 4080], [1351109, 4080], [1355189, 4080], [1359269, 4080], [1363349, 4080]], b: [[1560, 1, 0, 90748], [1860, 1, 90748, 30968], [2310, 1, 121716, 24935], [2820, 1, 146651, 24511], [3420, 1, 171162, 26947], [4080, 1, 198109, 26824], [4800, 1, 224933, 31200], [5580, 1, 256133, 40258], [6420, 1, 296391, 44860], [7320, 1, 341251, 25180], [8220, 1, 366431, 28029], [9180, 1, 394460, 31059], [10140, 1, 425519, 37491], [11160, 1, 463010, 47742], [12150, 1, 510752, 77985], [12840, 1, 588737, 73794], [1560, 0, 662531, 90748], [1920, 0, 753279, 30000], [2370, 0, 783279, 24304], [2940, 0, 807583, 19592], [3900, 0, 827175, 31015], [4620, 0, 858190, 48623], [5400, 0, 906813, 45867], [6450, 0, 952680, 53581], [7200, 0, 1006261, 49600], [8220, 0, 1055861, 55708], [9360, 0, 1111569, 57538], [10560, 0, 1169107, 61091], [11760, 0, 1230198, 60980], [12840, 0, 1291178, 55851]] },
   t700: { arch: 'tenere.wav', sr: 24000, seco: 1, b: [[1350.0, 1, 0, 112755], [2150.0, 1, 112755, 53581], [2480.0, 1, 166336, 46452], [2850.0, 1, 212788, 56589], [3250.0, 1, 269377, 76209], [3700.0, 1, 345586, 106638], [4130.0, 1, 452224, 97627], [4420.0, 1, 549851, 58643], [5100.0, 1, 608494, 50824], [5900.0, 1, 659318, 43933], [6800.0, 1, 703251, 36424], [7800.0, 1, 739675, 31754], [8700.0, 1, 771429, 28470], [9530.0, 1, 799899, 25990], [1350.0, 0, 825889, 112755], [1980.0, 0, 938644, 45091], [2250.0, 0, 983735, 55040], [2600.0, 0, 1038775, 62031], [2980.0, 0, 1100806, 82148], [3400.0, 0, 1182954, 74541], [3850.0, 0, 1257495, 99491], [4250.0, 0, 1356986, 46080], [5300.0, 0, 1403066, 26083], [6500.0, 0, 1429149, 24812], [7900.0, 0, 1453961, 26248], [9200.0, 0, 1480209, 26296]] },
-  banshee: { arch: 'banshee.wav', sr: 24000, seco: 1, b: [[1700.0, 1, 0, 62138], [2500.0, 1, 62138, 34560], [3100.0, 1, 96698, 36232], [3700.0, 1, 132930, 42032], [4300.0, 1, 174962, 39516], [4900.0, 1, 214478, 30563], [5600.0, 1, 245041, 40114], [6300.0, 1, 285155, 42971], [7000.0, 1, 328126, 41966], [7650.0, 1, 370092, 39153], [8300.0, 1, 409245, 36087], [8900.0, 1, 445332, 42715], [9500.0, 1, 488047, 31225], [10100.0, 1, 519272, 91818], [1700.0, 0, 611090, 62138], [2500.0, 0, 673228, 34560], [3100.0, 0, 707788, 36232], [3700.0, 0, 744020, 42032], [4300.0, 0, 786052, 39516], [4900.0, 0, 825568, 30563], [5600.0, 0, 856131, 40114], [6300.0, 0, 896245, 42971], [7000.0, 0, 939216, 41966], [8000.0, 0, 981182, 36720], [9200.0, 0, 1017902, 31931]] } }, listos = {};
-async function trae(id) { const d = await (await fetch(REAL[id].arch)).arrayBuffer(); if (d.byteLength < 1e5 || new DataView(d).getUint32(0) !== 0x52494646) throw Error('audio'); return new Int16Array(d, 44); }
+  banshee: { arch: 'banshee.wav', sr: 24000, seco: 1, b: [[1700.0, 1, 0, 62138], [2500.0, 1, 62138, 34560], [3100.0, 1, 96698, 36232], [3700.0, 1, 132930, 42032], [4300.0, 1, 174962, 39516], [4900.0, 1, 214478, 30563], [5600.0, 1, 245041, 40114], [6300.0, 1, 285155, 42971], [7000.0, 1, 328126, 41966], [7650.0, 1, 370092, 39153], [8300.0, 1, 409245, 36087], [8900.0, 1, 445332, 42715], [9500.0, 1, 488047, 31225], [10100.0, 1, 519272, 91818], [1700.0, 0, 611090, 62138], [2500.0, 0, 673228, 34560], [3100.0, 0, 707788, 36232], [3700.0, 0, 744020, 42032], [4300.0, 0, 786052, 39516], [4900.0, 0, 825568, 30563], [5600.0, 0, 856131, 40114], [6300.0, 0, 896245, 42971], [7000.0, 0, 939216, 41966], [8000.0, 0, 981182, 36720], [9200.0, 0, 1017902, 31931]] } };
+async function trae(id, signal) { const d = await (await fetch(REAL[id].arch, {signal})).arrayBuffer(); if (d.byteLength < 1e5 || new DataView(d).getUint32(0) !== 0x52494646) throw Error('audio'); return new Int16Array(d, 44); }
 // un bucle: canal 0 escape, canal 1 admisión y mecánica
 export function bucle(id, ciclo, rpm, carga, sr) {
   const v = VOCES[id], cl = v.cil || 1, R = azar(rpm * 7 + carga * 3 + id.length * 991), porS = rpm / 60 / (ciclo === 4 ? 2 : 1) * cl, n = Math.max(6, Math.round(porS * 1.5 / cl) * cl), N = Math.round(n / porS * sr), T = N / n, e = new Float32Array(N), a = new Float32Array(N), alto = v.banda ? lim((rpm - v.banda + 900) / 1500, 0, 1) : .5;
@@ -46,6 +46,23 @@ export function bucle(id, ciclo, rpm, carga, sr) {
   for (let vu = 0; vu < 2; vu++) { s1 = s2 = 0; for (let i = 0; i < N; i++) { lr += (li[p] - lr) * kr; const x = e[i] - v.refl * lr; li[p] = x; p = (p + 1) % D; let y = x * .35; for (const [q, w] of rs) y += fil(q, x) * w; l1 += (y - l1) * k1; l2 += (l1 - l2) * k1; dc += (l2 - dc) * .0015; const o = Math.tanh((l2 - dc) * (carga ? 1.9 : 1.3)); E[i] = o; s1 += o * o; const b = fil(ad, a[i]) * v.ad[2] * 2.2 + fil(me, a[i]) * 1.1 + (al ? fil(al, a[i] + e[i] * .15) * .55 : 0) + .012 * Math.sin(2 * Math.PI * i / N * n / cl * (ciclo === 4 ? 46 : 23)); M[i] = b; s2 += b * b; } }
   const g1 = .20 * (carga ? 1 : .62) / Math.sqrt(s1 / N + 1e-9), g2 = .085 * (carga ? 1 : .6) / Math.sqrt(s2 / N + 1e-9); for (let i = 0; i < N; i++) { E[i] = Math.tanh(E[i] * g1 * 1.15) * .92; M[i] = Math.tanh(M[i] * g2); } return { E, M, N, porS };
 }
+// Un solo trabajo en curso por jugador. El hilo principal solo instala los búferes.
+async function sintetiza(id, ciclo, sr, cede = false) {
+  const pistas = [];
+  for (const q of [1, 0]) for (const r of VOCES[id].rpm) {
+    if (cede) await new Promise(fin => setTimeout(fin, 0));
+    const { E, M } = bucle(id, ciclo, r, q, sr);
+    pistas.push({ E, M, r, q });
+  }
+  return pistas;
+}
+if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
+  self.onmessage = async ({data: {id, ciclo, sr}}) => {
+    const banco = await sintetiza(id, ciclo, sr);
+    self.postMessage(banco, banco.flatMap(p => [p.E.buffer, p.M.buffer]));
+  };
+}
+
 export class Sonido {
   constructor() { this.c = null; this.vol = { motor: .8, fondo: .25 }; }
   abre() { // siempre desde un toque o clic
@@ -63,11 +80,59 @@ export class Sonido {
   }
   pon() { if (this.c) { const t = this.c.currentTime; this.mo.gain.setTargetAtTime(this.vol.motor ** 1.5 * 1.25, t, .05); this.fo.gain.setTargetAtTime(this.vol.fondo ** 1.5 * 1.25, t, .05); } }
   moto(m) { // arma el banco de la moto escogida
-    if (!this.c) return; const e = this.esc = +m.gar?.es || 0; this.dos = m.ciclo === 2; this.fE.gain.value = [0, 3.5, 5][e]; this.gE.gain.value = [1, 1.22, 1.5][e]; if (this.id === m.id) return; this.id = m.id; this.arma(m, listos[m.id]); if (REAL[m.id] && !listos[m.id]) trae(m.id).then(d => { listos[m.id] = d; if (this.id === m.id) this.arma(m, d); }).catch(e => console.warn('Sin grabación, sigue el motor calculado', e)); }
-  arma(m, real) { this.real = !!real; this.soplo = m.soplo || 0; this.carga = 0; for (const v of this.vs || []) { try { v.s.stop(); } catch { } v.s.disconnect(); v.g.disconnect(); } this.vs = []; for (const e of this.eco) e.gain.value = real && REAL[m.id].seco ? .08 : .30; const c = this.c, V = VOCES[m.id], t = c.currentTime + .05; this.V = V;
+    if (!this.c) return; const e = this.esc = +m.gar?.es || 0; this.dos = m.ciclo === 2; this.fE.gain.value = [0, 3.5, 5][e]; this.gE.gain.value = [1, 1.22, 1.5][e]; if (this.id === m.id) return; this.id = m.id;
+    this.tarea?.terminate(); this.tarea = null;
+    this.cancelar?.abort(); this.cancelar = new AbortController();
+    const { signal } = this.cancelar;
+    const memoria = this.bancos ||= new Map(), previo = memoria.get(m.id);
+    if (previo) {
+      memoria.delete(m.id); memoria.set(m.id, previo);
+      this.arma(m, previo.real, null, previo);
+      if (previo.real || !REAL[m.id]) return;
+    } else {
+      this.apagaMotor();
+      const listo = pistas => {
+        if (signal.aborted || memoria.get(m.id)?.real) return;
+        this.tarea?.terminate(); this.tarea = null;
+        this.arma(m, null, pistas);
+      };
+      const alterno = async () => {
+        if (signal.aborted) return;
+        this.tarea?.terminate(); this.tarea = null;
+        listo(await sintetiza(m.id, m.ciclo, this.c.sampleRate, true));
+      };
+      try {
+        const w = this.tarea = new Worker(new URL('./sonido.js', import.meta.url), { type: 'module' });
+        w.onmessage = e => listo(e.data);
+        w.onerror = e => { e.preventDefault(); if (this.tarea === w) alterno(); };
+        w.postMessage({id: m.id, ciclo: m.ciclo, sr: this.c.sampleRate});
+      } catch { alterno(); }
+    }
+    if (REAL[m.id]) trae(m.id, signal).then(d => {
+      if (signal.aborted) return;
+      this.arma(m, d);
+      this.tarea?.terminate(); this.tarea = null;
+    }).catch(e => { if (!signal.aborted) console.warn('Motor sintetizado', e); });
+  }
+  apagaMotor() {
+    for (const v of this.vs || []) { try { v.s.stop(); } catch {} v.s.disconnect(); v.g.disconnect(); }
+    this.vs = null; this.real = false; this.sop = this.sqs = null;
+  }
+  arma(m, real, pistas, previo) { this.apagaMotor(); this.real = !!real; this.soplo = m.soplo || 0; this.carga = 0; this.vs = []; for (const e of this.eco) e.gain.value = real && REAL[m.id].seco ? .08 : .30; const c = this.c, V = VOCES[m.id], t = c.currentTime + .05; this.V = V;
     const pon = (B, r, q, k = 1) => { const s = c.createBufferSource(), g = c.createGain(); g.gain.value = 0; s.buffer = B; s.loop = true; s.connect(g); g.connect(this.bus); s.start(t); this.vs.push({ s, g, r, q, k }); };
-    if (real) { const { b, sr, seco, tr, qs } = REAL[m.id], bajo = b.find(o => !o[1])[0], falta = !b.some(o => o[1] && o[0] <= bajo); const corta = l => (l || []).map(([a, n]) => { const B = c.createBuffer(1, n, sr), x = B.getChannelData(0); for (let i = 0; i < n; i++) x[i] = real[a + i] / 32768; return B; }); this.sop = corta(tr); this.sqs = corta(qs); for (const [r, q, a, n] of b) { const B = c.createBuffer(2, n, sr), x = B.getChannelData(0), y = B.getChannelData(1); let l = 0; for (let i = 0; i < n; i++) l += (real[a + i] / 32768 - l) * .25; for (let i = 0; i < n; i++) { const v = real[a + i] / 32768; l += (v - l) * .25; x[i] = v; y[i] = (v - l) * (seco ? .12 : .5); } pon(B, r, q); if (falta && r === bajo) pon(B, r, 1, 1.45); } }
-    for (let q = 1; q >= 0; q--) (real ? [] : V.rpm).forEach(r => { const b = bucle(m.id, m.ciclo, r, q, c.sampleRate), B = c.createBuffer(2, b.N, c.sampleRate); B.copyToChannel(b.E, 0); B.copyToChannel(b.M, 1); pon(B, r, q); });
+    if (previo) {
+      this.sop = previo.sop; this.sqs = previo.sqs;
+      for (const p of previo.buffers) pon(...p);
+    } else if (real) { const { b, sr, seco, tr, qs } = REAL[m.id], bajo = b.find(o => !o[1])[0], falta = !b.some(o => o[1] && o[0] <= bajo); const corta = l => (l || []).map(([a, n]) => { const B = c.createBuffer(1, n, sr), x = B.getChannelData(0); for (let i = 0; i < n; i++) x[i] = real[a + i] / 32768; return B; }); this.sop = corta(tr); this.sqs = corta(qs); for (const [r, q, a, n] of b) { const B = c.createBuffer(2, n, sr), x = B.getChannelData(0), y = B.getChannelData(1); let l = 0; for (let i = 0; i < n; i++) l += (real[a + i] / 32768 - l) * .25; for (let i = 0; i < n; i++) { const v = real[a + i] / 32768; l += (v - l) * .25; x[i] = v; y[i] = (v - l) * (seco ? .12 : .5); } pon(B, r, q); if (falta && r === bajo) pon(B, r, 1, 1.45); } }
+    else for (const { E, M, r, q } of pistas) {
+      const B = c.createBuffer(2, E.length, c.sampleRate);
+      B.copyToChannel(E, 0); B.copyToChannel(M, 1); pon(B, r, q);
+    }
+    if (!previo) {
+      this.bancos.set(m.id, { real: !!real, sop: this.sop, sqs: this.sqs,
+        buffers: this.vs.map(v => [v.s.buffer, v.r, v.q, v.k]) });
+      if (this.bancos.size > 2) this.bancos.delete(this.bancos.keys().next().value);
+    }
     this.vs.sort((a, b) => a.q - b.q || a.r - b.r); this.gru = [0, 1].map(q => this.vs.filter(v => v.q === q));
   }
   trueno() { const c = this.c; if (!c) return; const t = c.currentTime, s = c.createBufferSource(), l = c.createBiquadFilter(), g = c.createGain(), d = 3.5 + Math.random() * 2; s.buffer = this.rui; s.loop = true; s.playbackRate.value = .5; l.type = 'lowpass'; l.frequency.setValueAtTime(420, t); l.frequency.exponentialRampToValueAtTime(70, t + d); g.gain.setValueAtTime(0, t); for (let u = .04; u < d; u += .12 + Math.random() * .2) g.gain.linearRampToValueAtTime((1 - u / d) ** 1.6 * (.5 + Math.random() * 1.1), t + u); g.gain.linearRampToValueAtTime(0, t + d); s.connect(l); l.connect(g); g.connect(this.fo); s.start(t, Math.random() * 2); s.stop(t + d + .1); }

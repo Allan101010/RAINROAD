@@ -85,17 +85,77 @@ body.tactil.vertical #tiempo{top:140px;right:16px}body.drag #giro,body.drag #tMe
 #charla{inset:0;width:100%;z-index:28;padding:0;background:#101e15;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0}#chI{width:100%;height:100%;object-fit:cover}#chC{display:flex;flex-direction:column;gap:12px;justify-content:safe center;padding:20px 26px;overflow-y:auto;height:100%}#chC>*{flex:none}#chT{font-size:40px}#chS{opacity:.85}#chL{display:grid;gap:8px}#chL p{padding:8px 14px 10px;border-radius:4px 14px 14px;background:#22382a;font-size:20px;line-height:1.25;max-width:56ch}#chL p.i{background:none;padding:0}#chL b{display:block;font-size:16px;color:#ffd76a}#chE{font-size:17px;display:grid;gap:2px}#chE span.si{color:#ffd76a}#charla button{min-height:54px;border-radius:6px;font-size:21px}#charla .ir{font-size:28px;flex:2}#chV{flex:1}.vertical #charla{grid-template:30% minmax(0,1fr)/minmax(0,1fr)}.bajo #chC{padding:10px 18px;gap:8px}.bajo #chT{font-size:30px}.bajo #chL p{font-size:18px;padding:6px 12px}.bajo #charla button{min-height:46px}
 #pR .es3{text-align:center;color:#ffd76a;font-size:40px;line-height:1;letter-spacing:6px}#pR .dice{padding:8px 14px 10px;border-radius:4px 14px 14px;background:#22382a;font-size:18px;text-align:left!important}#pR .dice b{display:block;font-size:15px;color:#ffd76a}.bajo #pes button,.bajo :is(#bIni,#bAj){min-height:44px;font-size:19px;padding:4px 10px}.vertical #menu header{flex-wrap:wrap}.vertical #pes{order:5;flex:1 1 100%}.vertical #bAj{margin-left:auto}.cerr{opacity:.9}
 #chC .fila{position:sticky;bottom:-20px;margin:0 -4px -20px;padding:10px 4px 16px;background:#101e15}.bajo #chC .fila{bottom:-10px;margin-bottom:-10px;padding:6px 4px 10px}.bajo:not(.vertical) #chC{justify-content:flex-start}.bajo:not(.vertical) #chE{grid-auto-flow:column;justify-content:start;gap:0 18px}
-body.tactil.vertical #incl{top:304px}</style></head><body>
+body.tactil.vertical #incl{top:304px}/* Área de exhibición libre entre la ficha y los controles. */
+#ritmo{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:5px 9px;background:#061c18df;color:#c7f8d3;font:600 12px monospace;border-radius:8px;white-space:nowrap;pointer-events:none}
+#menu #pinicio h1 small{display:block;font:800 12px Arial;letter-spacing:4px;color:#ffdf86;margin:0 0 5px 3px}
+#menu #pinicio h1{line-height:1;text-shadow:0 2px 10px #040d0c}
+#menu .gra{border-radius:15px;overflow:hidden;background:linear-gradient(120deg,#183b31ef,#0c201cee);border:1px solid #abc2ae70}
+#menu .gra img{object-fit:cover}
+#menu #jLi{border-color:#e4bd65}
+#menu .gra:active,#menu .gra:focus-visible{outline:2px solid #ffdc85;outline-offset:2px}
+#menu #sg{background:#0c231f}
+#menu #sg button:first-child{background:#1c463d}
+#menu #bIr{border-radius:12px;background:#c13922;color:white}
+#menu #bIr:disabled{background:#394f48;color:#d5dfdb}
+#menu #pes button[aria-current=page]{color:#ffdf90;background:#22463d!important;box-shadow:inset 0 -3px #ffce69}
+#menu #motos{background:#0a211df5;scroll-padding:6px}
+#menu #motos .ele{border-radius:10px}
+#menu #motos .ele[aria-pressed=true]{border-color:#fbd279!important;background:#fbd279!important;color:#102820}
+#menu #motos img{background:radial-gradient(ellipse at 50% 78%,#90ada3,#41675b 58%,#27483e);object-fit:contain}
+#menu #ficha{min-width:0;overflow:hidden}
+#menu #fiA{background:linear-gradient(#071913ee,#0c211cbb);padding:8px 14px;flex:none}
+#vistaMoto{float:right;display:flex;gap:5px;margin-left:6px}
+#vistaMoto button{font-size:16px;min-height:42px;padding:5px 10px;background:#17382f;color:#fff;border:1px solid #78958e;border-radius:9px}
+#menu.tal #vistaMoto{display:none}
+#menu #fiB{max-width:100%;flex:none;background:#0a211df2;flex-wrap:nowrap;gap:12px;align-items:center;padding:7px 14px;overflow-x:auto;touch-action:pan-x;scrollbar-width:thin;scrollbar-color:#edc87d #25463d}
+#menu #fiB>*{flex:none}
+#menu #fiB .gru>div{flex-wrap:nowrap}
+#menu #fiB button{border-radius:10px;white-space:nowrap}
+#menu #datos{color:#ffdf90;font-weight:600}
+#menu #mNom{font-size:clamp(23px,3.8vw,38px);line-height:1.05}
+#menu #fiA #mTip{font-size:16px}
+.bajo #menu #fiA{padding:6px 12px}
+.bajo #menu #fiB{padding:5px 10px;gap:7px}
+.bajo #menu #fiB button{font-size:17px}
+.bajo #menu #fiB>button{padding:5px 8px}
+.bajo #menu #llan button{padding:5px 9px}
+.vertical #menu #mNom{font-size:24px}
+.vertical #menu #fiA #mTip{clear:both}
+.vertical #menu #vistaMoto{flex-direction:column}
+.vertical #menu #vistaMoto button{min-height:34px}
+.vertical #menu #fiB{padding:8px 10px}
+#menu #fiB{overscroll-behavior:contain}
+#menu #fiB .gru{min-width:max-content}
+#menu #fiB .gru>span{font-size:15px}
+#menu #fiB button{min-height:42px}
+#menu #fiB #colores button{min-width:44px;width:44px}
+#menu #fiB::after{content:"";flex:0 0 1px}
+.vertical #menu #fiB>button{font-size:16px;padding:6px 10px}
+.vertical #menu #fiB{gap:7px}
+.vertical #menu #llan button{padding:6px 10px}
+@media(min-height:760px) and (orientation:portrait){
+ .vertical #menu #fiB{flex-wrap:wrap;justify-content:center;padding:6px 8px}
+ .vertical #menu #fiB::after{display:none}
+ .vertical #menu #fiA #mTip{display:none}
+ .vertical #menu #vistaMoto{flex-direction:row}
+ .vertical #menu #fiA{padding:10px}
+ .vertical #menu #vistaMoto button{padding:4px 7px}
+}
+@media(max-width:375px) and (orientation:portrait){.vertical #menu #vistaMoto{flex-direction:column}}
+@media(max-height:335px) and (orientation:landscape){#menu #pinicio .gra{min-height:96px!important}#menu #pinicio .gra span{display:none}#menu #pinicio .gra img{max-height:90px}}
+
+@media(max-width:365px),(max-height:355px){#menu #mTip,#menu #pinicio h1 small{display:none}#menu #mNom{font-size:20px}#menu #vistaMoto button{padding:4px 6px;font-size:14px}#menu #pinicio{gap:6px}#menu #pinicio h1{font-size:30px}}
+</style></head><body>
 <canvas id="c"></canvas>
-<div id="hud" hidden><div id="avance"><svg id="svgP" viewBox="0 0 280 44" preserveAspectRatio="none"><path id="perA" fill="#0008"/><path id="perL" fill="none" stroke="#f6f1e4" stroke-width="2"/><circle id="perP" r="5" fill="#d8402f" stroke="#fff" stroke-width="2"/></svg><div><span id="dist"></span><span id="alt"></span></div><canvas id="mapa" role="img" aria-label="Mapa: calle en blanco y pista en naranja"></canvas><div id="riv" hidden><span></span><i><b></b></i></div></div><div id="tiempo"><b id="tie">0:00,0</b><span id="mejor"></span></div><canvas id="reloj" role="img" aria-label="Tacómetro, marcha y velocidad"></canvas><div id="luces" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="aviso" role="status"></div><canvas id="incl" hidden aria-hidden="true"></canvas><div id="equi" aria-hidden="true"><span>Gas sube, freno baja</span><i></i></div></div>
+<div id="hud" hidden><output id="ritmo" hidden></output><div id="avance"><svg id="svgP" viewBox="0 0 280 44" preserveAspectRatio="none"><path id="perA" fill="#0008"/><path id="perL" fill="none" stroke="#f6f1e4" stroke-width="2"/><circle id="perP" r="5" fill="#d8402f" stroke="#fff" stroke-width="2"/></svg><div><span id="dist"></span><span id="alt"></span></div><canvas id="mapa" role="img" aria-label="Mapa: calle en blanco y pista en naranja"></canvas><div id="riv" hidden><span></span><i><b></b></i></div></div><div id="tiempo"><b id="tie">0:00,0</b><span id="mejor"></span></div><canvas id="reloj" role="img" aria-label="Tacómetro, marcha y velocidad"></canvas><div id="luces" hidden aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="aviso" role="status"></div><canvas id="incl" hidden aria-hidden="true"></canvas><div id="equi" aria-hidden="true"><span>Gas sube, freno baja</span><i></i></div></div>
 <div id="clase" hidden role="status"><div><b id="clT"></b><span id="clD"></span></div><button id="clS">Saltar</button><button id="clF" aria-label="Terminar la clase">✕</button><i><i id="clB"></i></i></div>
 <div id="tac" hidden><button id="tVue" hidden>Volver a la vía</button><div id="giro" aria-label="Inclinar"><i></i></div><button id="tGas">Gas</button><button id="tFre">Freno</button><button id="tCab">Caballito</button><button id="tTra">Freno atrás</button><button id="tMas" aria-label="Subir marcha">+</button><button id="tMen" aria-label="Bajar marcha">−</button><button id="tCam">Cámara</button><button id="tCo" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="tPau" aria-label="Pausa">II</button></div>
 <div id="menu" data-p="motos" hidden>
-<header><button id="bIni">‹ Inicio</button><nav id="pes" aria-label="Menú"><button id="bHi" data-p="historia" data-j="1">Historia</button><button id="bMo" data-p="motos" data-j="01">Moto</button><button id="bRu" data-p="rutas" data-j="0">Ruta</button><button id="bCa" data-p="carrera" data-j="0">Cómo corre</button><button id="bCp" data-p="copa" data-j="1">Copa</button><button id="bLo" data-p="logros" data-j="1">Logros</button></nav><button id="bAj">Ajustes</button><button id="bCo" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button></header>
-<section class="zona" id="pinicio"><h1>Subida al mirador</h1><div><button id="jLi" class="gra"><img src="foto/ruta3.webp" alt=""><b>Juego libre</b><span>Escoja cualquier moto y cualquier ruta, y salga a manejar.</span><small id="jLiT"></small></button><button id="jCa" class="gra"><img src="foto/ruta35.webp" alt=""><b>Carrera</b><span>La historia: gane carreras, junte plata, compre motos y modifíquelas.</span><small id="jCaT"></small></button></div></section>
+<header><button id="bIni">‹ Inicio</button><nav id="pes" aria-label="Menú"><button id="bHi" data-p="historia" data-j="1">Historia</button><button id="bMo" data-p="motos" data-j="01">Moto</button><button id="bRu" data-p="rutas" data-j="0">Ruta</button><button id="bCa" data-p="carrera" data-j="0">Modo</button><button id="bCp" data-p="copa" data-j="1">Copa</button><button id="bLo" data-p="logros" data-j="1">Logros</button></nav><button id="bAj">Ajustes</button><button id="bCo" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button></header>
+<section class="zona" id="pinicio"><h1><small>COSTA RICA</small>Subida al mirador</h1><div><button id="jLi" class="gra"><img src="foto/ruta3.webp" alt=""><b>Juego libre</b><span>Elija su moto, ruta y clima.</span><small id="jLiT"></small></button><button id="jCa" class="gra"><img src="foto/ruta35.webp" alt=""><b>Carrera</b><span>Gane carreras y mejore sus motos.</span><small id="jCaT"></small></button></div></section>
 <section class="zona" id="phistoria"><div id="hCaps"></div><div id="hDet"></div></section>
 <section class="zona hoja" id="pcopa"></section>
-<section class="zona" id="pmotos"><div id="motos"></div><div id="taller" hidden><header><h2>Garaje</h2><button class="ir" id="taL">Listo</button></header><div id="taP" role="group" aria-label="Partes"><button>Mecánica</button><button>Apariencia</button><button>Piloto</button></div><div id="taC"></div><div id="taB" role="status" hidden></div></div><div id="ficha"><div id="fiA"><h2 id="mNom"></h2><p id="datos"></p><p id="mTip"></p></div><div id="fiB"><div class="gru"><span>Color</span><div id="colores"></div></div><div id="llan"></div><button id="bGa" class="ir">Garaje</button><button id="bOir">Oír el motor</button><button id="bRs">Reseña</button><button id="bCm">Comparar</button><button id="bVe" hidden>Vender</button></div></div></section>
+<section class="zona" id="pmotos"><div id="motos"></div><div id="taller" hidden><header><h2>Garaje</h2><button class="ir" id="taL">Listo</button></header><div id="taP" role="group" aria-label="Partes"><button>Mecánica</button><button>Apariencia</button><button>Piloto</button></div><div id="taC"></div><div id="taB" role="status" hidden></div></div><div id="ficha"><div id="fiA"><div id="vistaMoto"><button id="verPiloto" aria-pressed="true">Sin piloto</button><button id="centrarMoto" title="Restablecer vista">Centrar</button></div><h2 id="mNom"></h2><p id="datos"></p><p id="mTip"></p></div><div id="fiB"><div class="gru"><span>Color</span><div id="colores"></div></div><div id="llan"></div><button id="bGa" class="ir">Garaje</button><button id="bOir">Oír el motor</button><button id="bRs">Reseña</button><button id="bCm">Comparar</button><button id="bVe" hidden>Vender</button></div></div></section>
 <section class="zona" id="prutas"><div id="rCol"><div id="rVer" role="group" aria-label="Cómo ver las rutas"><button>Lista</button><button>Mapa</button></div><div id="rutas"></div><div id="rMapa" hidden><div id="mSv"></div><div id="mOt" class="fila"></div></div></div><div id="rDe"></div></section>
 <section class="zona hoja" id="pcarrera"></section>
 <section class="zona hoja" id="plogros"></section>
