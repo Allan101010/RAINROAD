@@ -1,4 +1,4 @@
-// La plata, los niveles, los retos, los trofeos, el campeonato y el fantasma. Aquí solo van las cuentas; las pantallas están en juego.js.
+// La plata, los niveles, los retos, los trofeos, la Copa y el fantasma. Aquí solo van las cuentas; las pantallas están en juego.js.
 import { MOTOS } from './motos.js';
 import { MECA } from './garaje.js';
 const lim = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -19,25 +19,28 @@ export const nivel = xp => { let n = 1; while (sube(n + 1) <= xp) n++; return { 
 const TIT = [[1, 'Novato'], [3, 'De barrio'], [5, 'Ruteador'], [8, 'De montaña'], [12, 'Corredor'], [17, 'Profesional'], [23, 'Leyenda']];
 // ---------- retos ----------
 const mil = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
-const DIA = [['km', [6, 10, 15], n => `Recorra ${n} km`], ['cab', [25, 50, 90], n => `Haga un caballito de ${n} m sin caerse`], ['gan', [1, 2, 3], n => n > 1 ? `Gane ${n} carreras mano a mano` : 'Gane una carrera mano a mano'], ['dra', [1, 2, 3], n => n > 1 ? `Gane ${n} veces en el drag` : 'Gane una vez en el drag'], ['fug', [1, 1, 2], n => n > 1 ? `Escápese ${n} veces de la policía` : 'Escápese de la policía'], ['vel', [110, 120, 130], n => `Llegue a ${n} km/h`], ['tot', [2000, 4000, 7000], n => `Sume ${mil(n)} puntos en Stunt`], ['rut', [1, 1, 2], n => n > 1 ? `Termine ${n} rutas` : 'Termine una ruta']];
-const SEM = [['km', 70, 'Recorra 70 km en la semana'], ['gan', 8, 'Gane 8 carreras mano a mano'], ['dra', 8, 'Gane 8 veces en el drag'], ['tot', 25000, 'Sume 25.000 puntos en Stunt'], ['rut', 6, 'Termine 6 rutas'], ['fug', 5, 'Escápese 5 veces de la policía']];
+const DIA = [['km', [6, 10, 15], n => `Recorra ${n} km`], ['cab', [25, 50, 90], n => `Haga un caballito de ${n} m sin caerse`], ['gan', [1, 2, 3], n => n > 1 ? `Gane ${n} carreras` : 'Gane una carrera'], ['dra', [1, 2, 3], n => n > 1 ? `Gane ${n} veces en el drag` : 'Gane una vez en el drag'], ['fug', [1, 1, 2], n => n > 1 ? `Escápese ${n} veces de la policía` : 'Escápese de la policía'], ['vel', [110, 120, 130], n => `Llegue a ${n} km/h`], ['tot', [2000, 4000, 7000], n => `Sume ${mil(n)} puntos en Stunt`], ['rut', [1, 1, 2], n => n > 1 ? `Termine ${n} carreras` : 'Termine una carrera']];
+const SEM = [['km', 70, 'Recorra 70 km en la semana'], ['gan', 8, 'Gane 8 carreras'], ['dra', 8, 'Gane 8 veces en el drag'], ['tot', 25000, 'Sume 25.000 puntos en Stunt'], ['rut', 12, 'Termine 12 carreras'], ['fug', 5, 'Escápese 5 veces de la policía']];
+// solo salen retos de lo que ya se abrió en la historia; la lista queda fija al empezar el día o la semana
+const SOLO = { dra: '3a', fug: '3b', tot: '4a' }, abre = e => Object.keys(SOLO).filter(k => e.his?.[SOLO[k]]).join();
+const puede = (a, k) => !SOLO[k] || (a || '').split(',').includes(k);
 const MAX = new Set(['cab', 'vel', 'pts', 'aire']); // de estos vale el mejor, no la suma
 const clv = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, lunes = d => { const q = new Date(d.getFullYear(), d.getMonth(), d.getDate()); q.setDate(q.getDate() - (q.getDay() + 6) % 7); return q; };
 const azar = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const g = () => { h = Math.imul(h ^ h >>> 15, 2246822519) + 0x9e3779b9 | 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; }; g(); g(); return g; };
 export function retos(e, hoy = new Date()) {
-  const d = clv(hoy), s = clv(lunes(hoy)); if (e.dia.f !== d) e.dia = { f: d, v: [0, 0, 0], h: [0, 0, 0] }; if (e.sem.f !== s) e.sem = { f: s, v: 0, h: 0 };
-  const r = azar(d), P = DIA.slice(), L = [0, 1, 2].map(i => { const q = P.splice(r() * P.length | 0, 1)[0], n = q[1][i]; return { k: q[0], n, t: q[2](n), p: [6e4, 1e5, 16e4][i], x: [60, 100, 160][i], v: Math.min(n, e.dia.v[i]), h: e.dia.h[i], i }; }), w = SEM[azar('s' + s)() * SEM.length | 0];
+  const d = clv(hoy), s = clv(lunes(hoy)); if (e.dia.f !== d) e.dia = { f: d, a: abre(e), v: [0, 0, 0], h: [0, 0, 0] }; if (e.sem.f !== s) e.sem = { f: s, a: abre(e), v: 0, h: 0 };
+  const r = azar(d), P = DIA.filter(q => puede(e.dia.a, q[0])), Z = SEM.filter(q => puede(e.sem.a, q[0])), L = [0, 1, 2].map(i => { const q = P.splice(r() * P.length | 0, 1)[0], n = q[1][i]; return { k: q[0], n, t: q[2](n), p: [6e4, 1e5, 16e4][i], x: [60, 100, 160][i], v: Math.min(n, e.dia.v[i]), h: e.dia.h[i], i }; }), w = Z[azar('s' + s)() * Z.length | 0];
   L.push({ k: w[0], n: w[1], t: w[2], p: 6e5, x: 600, v: Math.min(w[1], e.sem.v), h: e.sem.h, i: 3 }); return L;
 }
 // ---------- trofeos ----------
 export const LOGROS = [
-  ['ini', 'Primera ruta', 'Termine una ruta', 5e4, s => s.rut >= 1], ['gan1', 'Primera victoria', 'Gane un mano a mano', 5e4, s => s.gan >= 1], ['gan25', 'Nadie lo alcanza', 'Gane 25 mano a mano', 5e5, s => s.gan >= 25],
+  ['ini', 'Primera carrera', 'Termine una carrera', 5e4, s => s.rut >= 1], ['gan1', 'Primera victoria', 'Gane una carrera', 5e4, s => s.gan >= 1], ['gan25', 'Nadie lo alcanza', 'Gane 25 carreras', 5e5, s => s.gan >= 25],
   ['sub1', 'Rey de la montaña', 'Gane una subida de montaña', 1e5, s => s.sub >= 1], ['sub15', 'Nadie sube más rápido', 'Gane 15 subidas de montaña', 5e5, s => s.sub >= 15],
   ['dra1', 'Buena salida', 'Gane en el drag', 5e4, s => s.dra >= 1], ['dra20', 'Rey del drag', 'Gane 20 veces en el drag', 4e5, s => s.dra >= 20], ['fug1', 'Se les fue', 'Escápese de la policía', 1e5, s => s.fug >= 1], ['fug15', 'Fantasma de la Segunda', 'Escápese 15 veces de la policía', 5e5, s => s.fug >= 15],
   ['cab50', 'En una llanta', 'Caballito de 50 m', 5e4, s => s.cab >= 50], ['cab200', 'Buen equilibrio', 'Caballito de 200 m', 25e4, s => s.cab >= 200], ['cab600', 'Maestro del caballito', 'Caballito de 600 m', 8e5, s => s.cab >= 600],
   ['vel150', 'Ciento cincuenta', 'Llegue a 150 km/h', 5e4, s => s.vel >= 150], ['vel200', 'Doscientos', 'Llegue a 200 km/h', 15e4, s => s.vel >= 200], ['vel280', 'Como un avión', 'Llegue a 280 km/h', 4e5, s => s.vel >= 280],
   ['aire', 'Alas', 'Pase un segundo en el aire', 1e5, s => s.aire >= 1], ['stu', 'Artista', 'Haga 5.000 puntos en una ronda de Stunt', 2e5, s => s.pts >= 5000], ['km100', 'Cien kilómetros', 'Recorra 100 km', 15e4, s => s.km >= 100], ['km1000', 'Costa Rica entera', 'Recorra 1.000 km', 15e5, s => s.km >= 1000],
-  ['mot5', 'Buena cochera', 'Tenga 5 motos', 3e5, (s, e) => e.motos.length >= 5], ['mott', 'Coleccionista', 'Tenga todas las motos', 2e6, (s, e) => e.motos.length >= MOTOS.length], ['camp', 'Campeón nacional', 'Gane el campeonato', 1e6, s => s.cam >= 1]];
+  ['mot5', 'Buena cochera', 'Tenga 5 motos', 3e5, (s, e) => e.motos.length >= 5], ['mott', 'Coleccionista', 'Tenga todas las motos', 2e6, (s, e) => e.motos.length >= MOTOS.length], ['camp', 'Campeón nacional', 'Gane la Copa nacional', 1e6, s => s.cam >= 1]];
 // suma plata (solo si se juega con plata) y experiencia
 export const paga = (e, p, x) => { if (e.on) e.plata = Math.max(0, e.plata + p); const a = nivel(e.xp).n; e.xp += x; const b = nivel(e.xp).n; return b > a ? [`Subió al nivel ${b}`] : []; };
 // anota algo que pasó; devuelve lo que se cumplió con eso
@@ -48,7 +51,7 @@ export function anota(e, k, v) {
 export const trofeos = e => { const o = []; for (const [id, n, , p, f] of LOGROS) if (!e.log[id] && f(e.est, e)) { e.log[id] = 1; o.push(`Trofeo: ${n}${e.on ? '. ' + col(p) : ''}`, ...paga(e, p, 150)); } return o; };
 // ---------- campeonato ----------
 export const PILOTOS = ['Usted', 'Chepe Rojas', 'Mari Solano', 'Beto Vargas', 'Nano Quesada', 'Lucía Chaves'], PTS = [25, 20, 16, 13, 11, 10], GC = [45e4, 28e4, 18e4, 1e5, 8e4, 6e4];
-export const FECHAS = [{ n: 'Drag de 200 m', re: 4, tr: 0 }, { n: 'La Pista', re: 0, tr: 0 }, { n: 'Pista de la finca', re: 1, tr: 0 }, { n: 'Volcán Irazú', re: 5, tr: 2 }, { n: 'Drag de 800 m', re: 4, tr: 2 }, { n: 'Volcán Poás', re: 3, tr: 4 }];
+export const FECHAS = [{ n: 'Drag de 200 m', re: 4, tr: 0 }, { n: 'Las Palomas', re: 30, tr: 0 }, { n: 'El Zaíno', re: 31, tr: 0 }, { n: 'Playa Cenízaro', re: 32, tr: 0, cl: 1 }, { n: 'Drag de 800 m', re: 4, tr: 2 }, { n: 'Puerto Amapola de noche', re: 33, tr: 0, cl: 3 }];
 const FZA = [0, 1, .86, .74, .62, .5];
 export function corrida(e, lugar) { // lugar de quien juega: 0 es primero
   const c = e.cam, L = [1, 2, 3, 4, 5].map(i => [Math.random() * .7 + FZA[i], i]).sort((a, b) => b[0] - a[0]).map(q => q[1]); L.splice(lugar, 0, 0); L.forEach((i, k) => { c.p[i] += PTS[k]; }); c.i++; const fin = c.i >= FECHAS.length, pu = tabla(e).findIndex(q => q[2] === 0); return { orden: L, fin, pu };

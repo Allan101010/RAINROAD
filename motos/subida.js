@@ -13,6 +13,6 @@ export function dura(R, s0, s1, m, ag, ga, fr) {
 }
 const MANO = [1, .965, .93, .895, .86]; // del mejor al más lento
 // las motos que no son tan fuertes como la de quien juega vienen preparadas, y las que son mucho más fuertes van con menos gas
-export function rivales(R, s0, s1, motos, nivel, f0, fuerzaKg) { return MANO.map((q, i) => { const f = q * (1 + (Math.random() - .5) * .03); return { n: PILOTOS[i + 1], m: motos[i], t: dura(R, s0, s1, motos[i], [.36, .50, .66][nivel] * f * f, [.88, .96, 1][nivel] * f * lim(Math.sqrt(f0 / fuerzaKg(motos[i])), .8, 1.35), [4.5, 6, 7.5][nivel] * f) }; }); }
+export function rivales(R, s0, s1, motos, h, f0, fuerzaKg, N = PILOTOS.slice(1)) { const de = (a, b) => a + (b - a) * h; return MANO.map((q, i) => { const f = q * (1 + (Math.random() - .5) * .03); return { n: N[i], m: motos[i], t: dura(R, s0, s1, motos[i], de(.40, .90) * f * f, de(.86, 1.04) * f * lim(Math.sqrt(f0 / fuerzaKg(motos[i])), .8, 1.35), de(4.5, 8.5) * f) }; }); }
 // en qué puesto va y contra quién se compara: el que tiene adelante o, si va de primero, el que lo sigue
 export function puesto(L, d, t) { const o = L.map(r => [r.t(d), r]).sort((a, b) => a[0] - b[0]), i = o.filter(q => q[0] < t).length, c = o[i ? i - 1 : 0]; return { lugar: i + 1, dif: t - c[0], con: c[1].n }; }
