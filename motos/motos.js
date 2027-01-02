@@ -1,5 +1,6 @@
 // Las motos: datos y modelo 3D. Ejes de la moto: x adelante, y arriba, z derecha. Origen: suelo, bajo el eje trasero.
 import * as T from 'three';
+import { relojDu, relojNave } from './navega.js';
 
 // ca: el carácter de cada moto, según reseñas y pruebas. ra: qué tan rápido se acuesta; hu: cuánto se hunde la suspensión; mor: qué tan rápido muerde el freno;
 // cab: qué tan fácil levanta la rueda; b: cuánto empuje aguanta antes de levantarla; tir y tr: jalones al abrir o cerrar el gas, y debajo de qué vueltas;
@@ -435,8 +436,9 @@ function arma(m, iCol, num) {
     D.add(cuerpo([[1.085, .895, .965, .070, 5], [1.13, .865, .975, .098, 5], [1.19, .832, .968, .108, 5], [1.245, .812, .945, .096, 4.5], [1.275, .815, .915, .070, 4]], blan, 6, 36)); D.add(cuerpo([[1.225, .825, .945, .090, 4.5], [1.268, .825, .932, .078, 4.5], [1.292, .832, .905, .056, 4], [1.300, .845, .885, .035, 3.4]], M.vidrio, 5, 28));
     D.add(cuerpo([[1.085, .955, 1.010, .068, 3.4], [1.13, .965, 1.062, .084, 3.4], [1.17, .962, 1.040, .086, 3.4], [1.215, .950, .990, .080, 3.4], [1.25, .935, .952, .066, 3.4]], tinte('#0c0d0f', .12, .2)));
     for (const s of [1, -1]) { const o = caja(1.268, .938, s * .046, .020, .009, .070, M.faro); o.rotation.y = s * .42; o.rotation.x = s * -.22; D.add(o, esfera(1.296, .880, s * .020, .010, .014, .015, M.faro), esfera(1.297, .852, s * .016, .008, .009, .011, M.faro)); }
-    const ta = new T.Group(); ta.add(caja(0, 0, 0, .085, .024, .165, gris), caja(0, .014, 0, .062, .006, .135, M.vidrio), caja(-.052, .006, .035, .018, .010, .05, M.plastico)); ta.position.set(1.055, 1.040, 0); ta.rotation.z = .55; D.add(ta); // tablero digital
-    const pa = new T.Group(); pa.add(caja(0, 0, 0, .016, .092, .150, gris), caja(-.0085, 0, 0, .002, .078, .132, tinte('#07090b', .08, .3))); pa.position.set(1.065, 1.135, -.165); pa.rotation.z = -.45; D.add(pa, palo(V(1.075, 1.105, -.165), V(1.07, 1.065, -.165), .009, M.negro)); // pantalla
+    // tablero ancho y negro con su arco, y la pantalla del navegador a la izquierda
+    const ta = new T.Group(), fo = new T.Shape([[-.135, -.048], [-.131, -.005], [-.108, .034], [-.085, .047], [-.072, .040], [-.020, .049], [.040, .050], [.056, .064], [.085, .062], [.128, .022], [.136, -.006], [.126, -.016], [.136, -.050], [.100, -.066], [-.100, -.066]].map(q => new T.Vector2(...q))), fa = malla(new T.ExtrudeGeometry(fo, { depth: .022, bevelEnabled: true, bevelSize: .004, bevelThickness: .004, bevelSegments: 2 }), tinte('#15181b', .62)); fa.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(0, 0, 1), V(1, 0, 0), V(0, 1, 0))); fa.position.y = -.014; ta.add(fa, caja(.008, .0115, -.006, .070, .004, .206, M.vidrio), disco(0, 0, 0, .012, .006, M.acero, 20)); { const k = ta.children.at(-1); k.rotation.x = 0; k.position.set(-.046, .014, .058); k.rotation.set(0, 0, 0); } ta.add(tubo([V(-.050, .004, -.142), V(.006, .016, -.134), V(.056, .026, -.092), V(.082, .032, -.030), V(.082, .034, .030), V(.060, .032, .100), V(.030, .026, .165)], .0052, M.negro, 40, 8)); ta.position.set(1.055, 1.040, 0); ta.rotation.z = .55; D.add(ta);
+    const pa = new T.Group(); pa.add(caja(0, 0, 0, .016, .114, .176, gris)); pa.position.set(1.065, 1.160, -.208); pa.rotation.z = -.45; D.add(pa, palo(V(1.075, 1.118, -.200), V(1.06, 1.075, -.170), .009, M.negro));
   } else {
     D.add(cuerpo([[hx - .045, .85, 1.10, .085, 4], [hx + .015, .815, 1.115, dt2 ? .108 : .112, 4], [hx + .06, .815, dt2 ? 1.07 : 1.05, dt2 ? .10 : .108, 4], [hx + .09, .84, .985, .088, 4]], P)); D.add(cuerpo([[hx + .06, .862, .978, .080, 5], [hx + .100, .864, .976, .078, 5], [hx + .112, .875, .965, .066, 4]], M.cromo)); D.add(caja(hx + .108, .92, 0, .012, .088, .13, M.faro));
     for (const s of [1, -1]) D.add(disco(hx - .035, 1.115, s * .045, .036, .05, M.negro)); D.children.slice(-2).forEach(o => { o.rotation.set(0, 0, Math.PI / 2 - .5); });
@@ -454,7 +456,7 @@ function arma(m, iCol, num) {
 
   M.casco.color.set(dual && !iCol ? '#1b1e21' : '#eceeec'); M.casco2.color.set(dual && !iCol ? '#2c7a58' : '#c8371e');
   raiz.userData = { m, gira, baja, eje, bas, rd, rt, puno: s => gp(s), cab, av, pies: s => V(pu ? .50 : .565, .385, s * .165), cadera: V(pu ? .37 : dual ? .44 : .36, sa + (dual ? .075 : .10)), adel: pu ? .16 : 0, des, kit };
-  if (dual) { const [mt, pinta] = relojDu(), p = malla(new T.PlaneGeometry(.132, .060), mt), g = new T.Group(); p.castShadow = false; p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(0, 0, 1), V(1, 0, 0), V(0, 1, 0))); p.position.set(0, .0178, 0); g.add(p); g.position.set(1.055, 1.040, 0); g.rotation.z = .55; des.add(g); raiz.userData.tablero = pinta; }
+  if (dual) { const pone = (mt, W, H, base, pos, rz, d) => { const p = malla(new T.PlaneGeometry(W, H), mt), g = new T.Group(); p.castShadow = false; p.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(...base)); p.position.set(...d); g.add(p); g.position.set(...pos); g.rotation.z = rz; des.add(g); }, [mt, pinta] = relojDu(), [mn, nave] = relojNave(); pone(mt, .200, .0632, [V(0, 0, 1), V(1, 0, 0), V(0, 1, 0)], [1.055, 1.040, 0], .55, [.008, .0142, -.006]); pone(mn, .160, .100, [V(0, 0, 1), V(0, 1, 0), V(-1, 0, 0)], [1.065, 1.160, -.208], -.45, [-.0088, 0, 0]); raiz.userData.tablero = pinta; raiz.userData.nave = nave; }
   return raiz;
 }
 // ---------- Yamaha Banshee 350: cuadraciclo, hecho con las fotos ----------
@@ -638,12 +640,6 @@ function construyeCR(m, iCol) {
   raiz.userData = { m, gira, baja, eje, bas, rd, rt, puno: gp, cab, av, pies: s => V(.480, .385, s * .165), cadera: V(.385, 1.030), adel: .05, des, kit }; return raiz;
 }
 // ---------- Honda CRF450L: medidas sacadas de la foto de perfil ----------
-function relojDu() { // pantalla de la Dual: barra de vueltas arriba, velocidad, marcha y gasolina
-  const W = 396, H = 180, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; let an = '';
-  const pinta = (v, n, mar = 1, rpm = 0) => { const k = Math.round(v * 3.6), b = Math.round(Math.min(12000, rpm) / 500), q = k + '|' + n + mar + '|' + b; if (q === an) return; an = q; x.fillStyle = '#0d1114'; x.fillRect(0, 0, W, H); for (let i = 0; i < 24; i++) { x.fillStyle = i < b ? i > 18 ? '#ff5a45' : '#e9f2ee' : '#27302f'; x.fillRect(18 + i * 15.2, 14, 11, 20 + i * .5); }
-    x.fillStyle = '#e9f2ee'; x.textBaseline = 'alphabetic'; x.textAlign = 'right'; x.font = 'bold 108px Arial'; x.fillText(k, 238, 142); x.textAlign = 'left'; x.font = 'bold 22px Arial'; x.fillText('km/h', 248, 142); x.textAlign = 'center'; x.font = 'bold 70px Arial'; x.fillStyle = n ? '#3dff70' : '#e9f2ee'; x.fillText(n ? 'N' : mar, 346, 116); for (let i = 0; i < 6; i++) { x.fillStyle = i < 5 ? '#8fd3b0' : '#27302f'; x.fillRect(18 + i * 22, 156, 18, 10); } t.needsUpdate = true; };
-  pinta(0, true); return [new T.MeshBasicMaterial({ map: t, toneMapped: false }), pinta];
-}
 function relojCL() { // pantalla gris angosta: velocidad, total y hora
   const W = 360, H = 96, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; let an = '';
   const pinta = (v, n) => { const k = Math.round(v * 3.6), q = k + '' + n; if (q === an) return; an = q; x.fillStyle = '#14161a'; x.fillRect(0, 0, W, H); x.fillStyle = '#c3d0c8'; x.fillRect(22, 8, 226, 80); x.fillStyle = '#12161a'; x.textBaseline = 'middle'; x.textAlign = 'right'; x.font = 'italic bold 70px Arial'; x.fillText(k, 132, 52); x.textAlign = 'left'; x.font = 'bold 15px Arial'; x.fillText('km/h', 137, 74); x.font = 'bold 11px Arial'; x.fillText('TOTAL', 142, 18); x.font = 'italic bold 20px Arial'; x.fillText('450', 196, 30); x.fillRect(172, 48, 76, 2); x.font = 'italic bold 24px Arial'; x.fillText('12:41', 178, 68);
